@@ -1,16 +1,17 @@
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+/* ===============================
+   GLOBAL STYLES
+================================= */
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+body {
+  margin: 0;
+  background-color: white;
+  color: blue;
+  font-family: Arial, sans-serif;
+}
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
 }
 
 a {
@@ -18,21 +19,9 @@ a {
   color: #646cff;
   text-decoration: inherit;
 }
+
 a:hover {
   color: #535bf2;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
 }
 
 button {
@@ -46,22 +35,188 @@ button {
   cursor: pointer;
   transition: border-color 0.25s;
 }
+
 button:hover {
   border-color: #646cff;
 }
+
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
+
+
+/* ===============================
+   NAVBAR COMPONENT
+================================= */
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 20px; 
+  padding: 20px 40px;
+}
+
+
+/* ===============================
+   LOGO COMPONENT
+================================= */
+
+.logo {
+  background: linear-gradient(to right, #3b82f6, #2563eb);
+  color: rgb(255, 255, 255);
+  font-weight: 700;
+  font-size: 28px;
+  padding: 12px 24px;
+  border-radius: 20px;
+  display: inline-block;
+}
+
+
+/* ===============================
+   SEARCH BAR COMPONENT
+================================= */
+
+.search-container {
+  position: relative;
+  display: inline-block;
+}
+
+.search-input {
+  padding: 20px 30px;
+  border-radius: 16px;
+  border: 3px solid #3b82f6;
+  width: 900px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+
+/* ===============================
+   CATEGORY BAR COMPONENT
+================================= */
+
+.category-bar {
+  display: flex;
+  gap: 40px;
+  padding: 15px 40px;
+  background-color: #d9dde4;
+  border-top: 2px solid #4577db;
+  border-bottom: 2px solid #4577db;
+}
+
+.category-link {
+  text-decoration: none;
+  color: #0f0e0e;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.category-link:hover {
+  color: #2563eb;
+}
+
+
+/* ===============================
+   BEST DEALS COMPONENT
+================================= */
+
+.best-deals {
+  padding: 60px 40px;
+  background-color: #2563eb;
+}
+
+.best-deals-title {
+  font-size: 48px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.best-deals-subtitle {
+  font-size: 18px;
+  margin-top: 15px;
+  color: #ffffff;
+}
+
+.best-deals-button {
+  font-size: 18px;
+  margin-top: 15px;
+  background:  rgb(255, 255, 255) ;
+  color: #2563eb;
+}
+
+/* ===============================
+   ACCOUNT COMPONENT
+================================= */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.account-icon {
+  color: #333;
+}
+
+.account-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-small {
+  font-size: 12px;
+  color: #555;
+}
+
+.account-bold {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+/* ===============================
+   CART COMPONENT
+================================= */
+
+.cart {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin-left: 20px;
+}
+
+.cart-icon {
+  color: #333;
+}
+
+.cart-text {
+  font-weight: 600;
+}
+
+/* ===============================
+   LIGHT MODE MEDIA QUERY
+================================= */
 
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
     background-color: #ffffff;
   }
+
   a:hover {
     color: #747bff;
   }
+
   button {
     background-color: #f9f9f9;
   }
