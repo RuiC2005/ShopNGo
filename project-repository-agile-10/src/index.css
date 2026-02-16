@@ -203,6 +203,124 @@ button:focus-visible {
   font-weight: 600;
 }
 
+
+/* ===============================
+   USER PAGE
+================================= */
+
+.user-page {
+  display: flex;
+  justify-content: center;
+  padding: 60px 20px;
+  background-color: #f5f6f8;
+  min-height: 70vh;
+}
+
+.login-card {
+  background: white;
+  padding: 40px;
+  border-radius: 16px;
+  width: 420px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.login-title {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.login-subtitle {
+  text-align: center;
+  color: #666;
+  margin-bottom: 30px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.login-form input {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+.login-button {
+  margin-top: 10px;
+  background: #2563eb;
+  color: white;
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===============================
+   ADMIN PAGE
+================================= */
+
+.admin-page {
+  background-color: #f5f6f8;
+  padding: 40px;
+  min-height: 70vh;
+}
+
+.admin-header {
+  max-width: 1100px;
+  margin: 0 auto 24px auto;
+}
+
+.admin-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: #111;
+}
+
+.admin-subtitle {
+  margin-top: 8px;
+  color: #555;
+}
+
+.admin-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.admin-card {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+}
+
+.admin-card h2 {
+  margin: 0 0 8px 0;
+  color: #111;
+}
+
+.admin-card p {
+  margin: 0 0 16px 0;
+  color: #555;
+}
+
+.admin-btn {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+
 /* ===============================
    LIGHT MODE MEDIA QUERY
 ================================= */
