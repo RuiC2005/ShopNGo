@@ -1,8 +1,8 @@
 import { useState } from "react";
 import Navbar from "../components/Navbar";
-import CategoryBar from "../components/CategoryBar";
 
-function ManageProducts() {
+
+function ProductCreation() {
   // Form state
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -86,7 +86,7 @@ function ManageProducts() {
   return (
     <>
       <Navbar />
-      <CategoryBar />
+      
 
       <div className="admin-page">
         <div className="admin-header">
@@ -301,4 +301,4 @@ function ManageProducts() {
   );
 }
 
-export default ManageProducts;
+export default ProductCreation;
