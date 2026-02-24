@@ -86,7 +86,7 @@ function UserPage() {
               Register
             </span>
           </p>
-          
+
           </div>
         </div>
       </div>

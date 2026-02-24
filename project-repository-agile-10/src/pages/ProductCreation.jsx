@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Navbar from "../components/Navbar";
-
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "../firebase";
 
 function ProductCreation() {
   // Form state
@@ -18,38 +19,48 @@ function ProductCreation() {
   // Saved products (in-memory for now)
   const [products, setProducts] = useState([]);
 
-  const handleCreateProduct = (e) => {
-    e.preventDefault();
+  const handleCreateProduct = async (e) => {
+  e.preventDefault();
 
-    // basic validation
-    if (!title.trim() || !description.trim()) {
-      alert("Title and description are required.");
-      return;
-    }
+  if (!title.trim() || !description.trim()) {
+    alert("Title and description are required.");
+    return;
+  }
 
-    const newProduct = {
-      id: crypto.randomUUID(),
+  const user = auth.currentUser;
+
+  if (!user) {
+    alert("You must be logged in.");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "products"), {
       title: title.trim(),
       description: description.trim(),
+      sellerId: user.uid,
+      sellerEmail: user.email,
       images: imageUrl ? [imageUrl] : [],
       variations: {
-        colors: colorOptions, // ✅ save the color variations here
+        colors: colorOptions,
       },
-      createdAt: new Date().toISOString(),
-    };
+      createdAt: serverTimestamp(),
+    });
 
-    setProducts((prev) => [newProduct, ...prev]);
+    alert("Product saved to database!");
 
-    // clear form
+    // Clear form
     setTitle("");
     setDescription("");
     setImageUrl("");
-
-    // clear color variation inputs
     setColorInput("");
     setStockInput("");
     setColorOptions([]);
-  };
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
 
   const handleDelete = (id) => {
     // optional cleanup for file preview URLs
@@ -146,7 +157,6 @@ function ProductCreation() {
               }}
             />
 
-            {/* ✅ Color Variations UI */}
             <h3 style={{ margin: "8px 0" }}>Color Variations</h3>
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
@@ -225,77 +235,6 @@ function ProductCreation() {
           </form>
         </div>
 
-        {/* Product List */}
-        <div className="admin-card" style={{ marginTop: "16px" }}>
-          <h2 style={{ marginBottom: "10px" }}>My Listings</h2>
-
-          {products.length === 0 ? (
-            <p>No products yet. Create one above.</p>
-          ) : (
-            <div style={{ display: "grid", gap: "12px" }}>
-              {products.map((p) => (
-                <div
-                  key={p.id}
-                  style={{
-                    padding: "12px",
-                    border: "1px solid #e6e6e6",
-                    borderRadius: "12px",
-                    display: "grid",
-                    gap: "6px",
-                  }}
-                >
-                  <strong>{p.title}</strong>
-                  <p style={{ margin: 0 }}>{p.description}</p>
-
-                  {/* Show image preview */}
-                  {p.images.length > 0 && (
-                    <img
-                      src={p.images[0]}
-                      alt={p.title}
-                      style={{ maxWidth: "220px", borderRadius: "10px" }}
-                    />
-                  )}
-
-                  {/* ✅ Show saved color variations */}
-                  {p.variations?.colors?.length > 0 && (
-                    <div style={{ marginTop: "8px", display: "grid", gap: "6px" }}>
-                      <strong>Colors:</strong>
-                      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                        {p.variations.colors.map((c, idx) => (
-                          <span
-                            key={`${p.id}-color-${idx}`}
-                            style={{
-                              padding: "6px 10px",
-                              border: "1px solid #ddd",
-                              borderRadius: "999px",
-                              fontSize: "14px",
-                            }}
-                          >
-                            {c.color} (stock: {c.stock})
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    onClick={() => handleDelete(p.id)}
-                    style={{
-                      width: "fit-content",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #ccc",
-                      background: "white",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </>
   );
