@@ -19,19 +19,19 @@ function AdminPage() {
             <p>Add / edit / remove products, update price and inventory.</p>
             <button className="admin-btn">Manage Products</button>
           </div>
- 
+
           <div className="admin-card">
             <h2>Orders</h2>
             <p>View orders, update status, handle refunds.</p>
             <button className="admin-btn">View Orders</button>
           </div>
- 
+
           <div className="admin-card">
             <h2>Users</h2>
             <p>View users, manage roles, disable accounts.</p>
             <button className="admin-btn">Manage Users</button>
           </div>
- 
+
           <div className="admin-card">
             <h2>Analytics</h2>
             <p>Sales totals, top products, inventory alerts.</p>

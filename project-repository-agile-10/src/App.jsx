@@ -9,6 +9,7 @@ function App() {
   return (
     <Routes>
       <Route path="/ShopNGo/home" element={<LandingPage />} />
+      <Route path="/ShopNGo/home" element={<LandingPage />} />
       <Route path="/account" element={<UserPage />} />
       <Route path="/register" element={<RegisterUser />} />
       <Route path="/admin" element={<AdminPage />} />
