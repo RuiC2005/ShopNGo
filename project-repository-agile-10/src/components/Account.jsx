@@ -1,34 +1,46 @@
-import { Link } from "react-router-dom";
-
+import { Link, useNavigate } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase";
+import { useAuthUser } from "../hooks/useAuthUser";
 
 function Account() {
-  return (
-     <Link to="/account" className="account">
-        <div className="account">
-        <div className="account-icon">
-            <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            >
-            <circle cx="12" cy="8" r="4" />
-            <path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
-            </svg>
-        </div>
+  const user = useAuthUser();
+  const nav = useNavigate();
 
+  async function handleSignOut() {
+    await signOut(auth);
+    nav("/");
+  }
+
+  return (
+    <div className="account-dropdown">
+      <button className="account-trigger" type="button">
+        <div className="account-avatar" />
         <div className="account-text">
-            <span className="account-small">Hello, sign in</span>
-            <span className="account-bold">Account</span>
+          <div className="account-small">Hello{user ? `, ${user.email}` : ","}</div>
+          <span className="account-bold">{user ? "Account" : "Sign In"}</span>
         </div>
+      </button>
+
+      {/* Show dropdown only if logged in */}
+      {user && (
+        <div className="account-menu">
+          <Link className="account-menu-item" to="/account">
+            My ShopNGo Account
+          </Link>
+
+          <Link className="account-menu-item" to="/user-2-seller-form">
+            Become a Seller
+          </Link>
+
+          <div className="account-menu-divider" />
+
+          <button className="account-menu-item danger" onClick={handleSignOut}>
+            Sign Out
+          </button>
         </div>
-      </Link>
-    
+      )}
+    </div>
   );
 }
 
