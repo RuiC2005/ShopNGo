@@ -20,10 +20,12 @@ function SellerPage() {
               See your active listings, inventory, and product status.
             </p>
 
-            {/* placeholder link (use later when you create the page) */}
-            <button className="seller-btn" type="button">
+            <Link
+              className="seller-btn seller-btn-link"
+              to="/sell/view-products"
+            >
               View Products
-            </button>
+            </Link>
           </div>
 
           {/* Right Panel */}
@@ -33,7 +35,10 @@ function SellerPage() {
               Add a new product with title, price, images, and category.
             </p>
 
-            <Link className="seller-btn seller-btn-link" to="product-creation">
+            <Link
+              className="seller-btn seller-btn-link"
+              to="/sell/product-creation"
+            >
               Create Product
             </Link>
           </div>

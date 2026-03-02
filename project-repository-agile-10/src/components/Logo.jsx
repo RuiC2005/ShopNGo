@@ -1,8 +1,12 @@
+import { Link } from "react-router-dom";
+
 function Logo() {
   return (
-    <div className="logo">
-      ShopNGo
-    </div>
+    <Link to="/ShopNGo/home" style={{ textDecoration: "none" }}>
+      <div className="logo">
+        ShopNGo
+      </div>
+    </Link>
   );
 }
 

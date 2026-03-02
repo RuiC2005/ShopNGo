@@ -3,7 +3,7 @@ import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { auth, db } from "../firebase";
-
+import { serverTimestamp } from "firebase/firestore";
 import Navbar from "../components/Navbar";
 import CategoryBar from "../components/CategoryBar";
 
@@ -32,7 +32,7 @@ function RegisterUser() {
       await setDoc(doc(db, "users", user.uid), {
         email: email,
         role: assignedRole,
-        createdAt: new Date()
+        createdAt: serverTimestamp()
       });
 
       alert("Registration successful! Please log in.");

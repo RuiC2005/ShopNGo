@@ -6,11 +6,13 @@ import ProductCreation from "./pages/ProductCreation";
 import RegisterUser from "./pages/RegisterUser";
 import SellerPage from "./pages/SellerPage";
 import UserToSellerForm from "./pages/ UserToSellerForm";
+import ViewAndTrack from "./pages/ViewAndTrack";
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/ShopNGo/home" element={<LandingPage />} />
       <Route path="/account" element={<UserPage />} />
       <Route path="/register" element={<RegisterUser />} />
       <Route path="/admin" element={<AdminPage />} />
@@ -19,6 +21,7 @@ function App() {
       <Route path="/user-2-seller-form" element={<UserToSellerForm />} />
       <Route path="/sell/product-creation" element={<ProductCreation />} />
       <Route path="/sell" element={<SellerPage />} />
+      <Route path="/sell/view-products" element={<ViewAndTrack />} />
     </Routes>
   );
 }

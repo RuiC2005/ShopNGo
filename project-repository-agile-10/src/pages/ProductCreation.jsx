@@ -1,93 +1,62 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 function ProductCreation() {
-  // Form state
+  const navigate = useNavigate();
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-
-  // keeping your current single-image preview approach
   const [imageUrl, setImageUrl] = useState("");
-
-  // Color variations state (color + stock)
   const [colorInput, setColorInput] = useState("");
   const [stockInput, setStockInput] = useState("");
-  const [colorOptions, setColorOptions] = useState([]); // [{ color: "Red", stock: 10 }]
-
-  // Saved products (in-memory for now)
-  const [products, setProducts] = useState([]);
+  const [colorOptions, setColorOptions] = useState([]);
 
   const handleCreateProduct = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!title.trim() || !description.trim()) {
-    alert("Title and description are required.");
-    return;
-  }
-
-  const user = auth.currentUser;
-
-  if (!user) {
-    alert("You must be logged in.");
-    return;
-  }
-
-  try {
-    await addDoc(collection(db, "products"), {
-      title: title.trim(),
-      description: description.trim(),
-      sellerId: user.uid,
-      sellerEmail: user.email,
-      images: imageUrl ? [imageUrl] : [],
-      variations: {
-        colors: colorOptions,
-      },
-      createdAt: serverTimestamp(),
-    });
-
-    alert("Product saved to database!");
-
-    // Clear form
-    setTitle("");
-    setDescription("");
-    setImageUrl("");
-    setColorInput("");
-    setStockInput("");
-    setColorOptions([]);
-
-  } catch (error) {
-    alert(error.message);
-  }
-};
-
-  const handleDelete = (id) => {
-    // optional cleanup for file preview URLs
-    const productToDelete = products.find((p) => p.id === id);
-    if (productToDelete?.images?.length) {
-      productToDelete.images.forEach((url) => {
-        // revoke only if it's a blob url
-        if (typeof url === "string" && url.startsWith("blob:")) {
-          URL.revokeObjectURL(url);
-        }
-      });
+    if (!title.trim() || !description.trim()) {
+      alert("Title and description are required.");
+      return;
     }
 
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+    const user = auth.currentUser;
+
+    if (!user) {
+      alert("You must be logged in.");
+      return;
+    }
+
+    try {
+      await addDoc(collection(db, "products"), {
+        title: title.trim(),
+        description: description.trim(),
+        sellerId: user.uid,
+        sellerEmail: user.email,
+        images: imageUrl ? [imageUrl] : [],
+        variations: {
+          colors: colorOptions,
+        },
+        createdAt: serverTimestamp(),
+      });
+
+      alert("Product saved!");
+
+      navigate("/sell"); 
+
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   const handleAddColor = () => {
     const color = colorInput.trim();
     const stock = Number(stockInput);
 
-    if (!color) return alert("Color is required.");
-    if (Number.isNaN(stock) || stock < 0) return alert("Stock must be 0 or more.");
-
-    const exists = colorOptions.some(
-      (c) => c.color.toLowerCase() === color.toLowerCase()
-    );
-    if (exists) return alert("That color already exists.");
+    if (!color) return alert("Color required.");
+    if (Number.isNaN(stock) || stock < 0) return alert("Invalid stock.");
 
     setColorOptions((prev) => [...prev, { color, stock }]);
     setColorInput("");
@@ -97,144 +66,84 @@ function ProductCreation() {
   return (
     <>
       <Navbar />
-      
 
       <div className="admin-page">
+        {/*Back Button */}
+        <button
+          onClick={() => navigate("/sell")}
+          style={{
+            marginBottom: "1rem",
+            background: "#e0e0e0",
+            border: "none",
+            padding: "0.5rem 1rem",
+            borderRadius: "6px",
+            cursor: "pointer"
+          }}
+        >
+          ← Back to Seller Center
+        </button>
+
         <div className="admin-header">
           <h1 className="admin-title">Sell an Item</h1>
           <p className="admin-subtitle">
-            Create product listings with descriptions, images, and variations.
+            Create product listings with descriptions and variations.
           </p>
         </div>
 
-        {/* Create Product Form */}
         <div className="admin-card">
-          <h2 style={{ marginBottom: "10px" }}>Create Product</h2>
-
           <form
             onSubmit={handleCreateProduct}
             style={{ display: "grid", gap: "10px" }}
           >
             <input
               type="text"
-              placeholder="Product title (required)"
+              placeholder="Product title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              style={{
-                padding: "10px",
-                borderRadius: "8px",
-                border: "1px solid #ccc",
-              }}
             />
 
             <textarea
-              placeholder="Product description (required)"
+              placeholder="Product description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              style={{
-                padding: "10px",
-                borderRadius: "8px",
-                border: "1px solid #ccc",
-              }}
             />
 
-            {/* Single image file upload (preview) */}
             <input
               type="file"
               accept="image/*"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) {
-                  const imagePreview = URL.createObjectURL(file);
-                  setImageUrl(imagePreview);
+                  setImageUrl(URL.createObjectURL(file));
                 }
-              }}
-              style={{
-                padding: "10px",
-                borderRadius: "8px",
-                border: "1px solid #ccc",
               }}
             />
 
-            <h3 style={{ margin: "8px 0" }}>Color Variations</h3>
+            <h3>Color Variations</h3>
 
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <input
-                type="text"
-                placeholder="Color (e.g., Red)"
-                value={colorInput}
-                onChange={(e) => setColorInput(e.target.value)}
-                style={{
-                  padding: "10px",
-                  borderRadius: "8px",
-                  border: "1px solid #ccc",
-                }}
-              />
+            <input
+              type="text"
+              placeholder="Color"
+              value={colorInput}
+              onChange={(e) => setColorInput(e.target.value)}
+            />
 
-              <input
-                type="number"
-                placeholder="Stock (e.g., 10)"
-                value={stockInput}
-                onChange={(e) => setStockInput(e.target.value)}
-                style={{
-                  padding: "10px",
-                  borderRadius: "8px",
-                  border: "1px solid #ccc",
-                  width: "150px",
-                }}
-                min="0"
-              />
+            <input
+              type="number"
+              placeholder="Stock"
+              value={stockInput}
+              onChange={(e) => setStockInput(e.target.value)}
+              min="0"
+            />
 
-              <button type="button" className="admin-btn" onClick={handleAddColor}>
-                Add Color
-              </button>
-            </div>
-
-            {colorOptions.length > 0 && (
-              <div style={{ marginTop: "10px", display: "grid", gap: "8px" }}>
-                {colorOptions.map((c, idx) => (
-                  <div
-                    key={`${c.color}-${idx}`}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "10px",
-                      border: "1px solid #e6e6e6",
-                      borderRadius: "10px",
-                    }}
-                  >
-                    <span>
-                      <strong>{c.color}</strong> — stock: {c.stock}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setColorOptions((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      style={{
-                        padding: "6px 10px",
-                        borderRadius: "8px",
-                        border: "1px solid #ccc",
-                        background: "white",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <button className="admin-btn" type="submit">
-              Save Product
+            <button type="button" onClick={handleAddColor}>
+              Add Color
             </button>
+
+            <button type="submit">Save Product</button>
           </form>
         </div>
-
       </div>
     </>
   );
