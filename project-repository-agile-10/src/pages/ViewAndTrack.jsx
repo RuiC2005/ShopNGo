@@ -122,7 +122,7 @@ function ViewAndTrack() {
                       style={{
                         width: "100%",
                         height: "150px",
-                        objectFit: "cover",
+                        objectFit: "contain",
                         borderRadius: "4px",
                       }}
                     />
@@ -138,6 +138,10 @@ function ViewAndTrack() {
                   </h3>
 
                   <p>{p.description}</p>
+
+                  <p style={{ fontWeight: "bold", color: "#2563eb" }}>
+                    ${p.price}
+                  </p>
 
                   <p
                     style={{
