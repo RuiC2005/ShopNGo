@@ -10,10 +10,12 @@ function BestDeals() {
     const fetchProducts = async () => {
       try {
         const snapshot = await getDocs(collection(db, "products"));
+
         const fetched = snapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
+
         setProducts(fetched);
       } catch (err) {
         console.error("Failed to load products:", err);
@@ -30,9 +32,11 @@ function BestDeals() {
       <h1 className="best-deals-title">
         Shop the Best Deals
       </h1>
+
       <p className="best-deals-subtitle">
         Discover amazing products at unbeatable prices.
       </p>
+
       <p className="best-deals-subtitle">
         Free shipping on orders over $50!
       </p>
@@ -66,26 +70,46 @@ function BestDeals() {
                   borderRadius: "8px",
                   padding: "1rem",
                   background: "#fff",
+                  display: "flex",
+                  flexDirection: "column",
                 }}
               >
-                {p.images?.[0] && (
-                  <img
-                    src={p.images[0]}
-                    alt={p.title}
-                    style={{
-                      width: "100%",
-                      height: "150px",
-                      objectFit: "cover",
-                      borderRadius: "6px",
-                    }}
-                  />
-                )}
 
-                <h3 style={{ marginTop: "0.5rem" }}>
+                {/* PRODUCT IMAGE (TOP OF CARD) */}
+                <img
+                  src={p.images[0]}
+                  alt={p.title}
+                  style={{
+                    width: "100%",
+                    height: "150px",
+                    objectFit: "contain",
+                    background: "#fff",
+                    borderRadius: "6px",
+                    marginBottom: "0.5rem",
+                  }}
+                />
+
+                {/* PRODUCT TITLE */}
+                <h3 style={{ margin: "0.5rem 0" }}>
                   {p.title}
                 </h3>
 
-                <p>{p.description}</p>
+                {/* PRODUCT DESCRIPTION */}
+                <p style={{ margin: "0.25rem 0" }}>
+                  {p.description}
+                </p>
+
+                {/* PRODUCT PRICE */}
+                <p
+                  style={{
+                    fontWeight: "bold",
+                    color: "#2563eb",
+                    marginTop: "0.5rem",
+                  }}
+                >
+                  ${p.price ?? "N/A"}
+                </p>
+
               </div>
             ))}
           </div>
