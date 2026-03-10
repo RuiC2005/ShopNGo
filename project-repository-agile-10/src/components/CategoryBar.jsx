@@ -1,20 +1,33 @@
-function CategoryBar() {
+function CategoryBar({ selectedCategory, setSelectedCategory }) {
   const categories = [
+    "All",
     "Electronics",
-    "Computers",
-    "Mobile Phones",
-    "Cameras",
+    "Clothing",
+    "Furniture",
     "Gaming",
-    "Audio",
-    "Wearables"
+    "Accessories",
+    "Kitchen",
+    "Appliances",
+    "Home",
+    "Office",
+    "Garden",
+    "Tools",
+    "Jewelry",
+    "Fruits",
+    "Audio"
   ];
 
   return (
     <div className="category-bar">
       {categories.map((category, index) => (
-        <a key={index} href="#" className="category-link">
+        <button
+          key={index}
+          type="button"
+          className={`category-link ${selectedCategory === category ? "active" : ""}`}
+          onClick={() => setSelectedCategory(category)}
+        >
           {category}
-        </a>
+        </button>
       ))}
     </div>
   );

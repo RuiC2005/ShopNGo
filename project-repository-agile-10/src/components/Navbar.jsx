@@ -1,15 +1,20 @@
-import Logo from './Logo';
-import SearchBar from './SearchBar';
-import Account from './Account';
+import Logo from "./Logo";
+import SearchBar from "./SearchBar";
+import Account from "./Account";
 import Cart from "./Cart";
 
-function Navbar() {
+function Navbar({ searchTerm, setSearchTerm, showFilters, setShowFilters }) {
   return (
     <nav className="navbar">
       <Logo />
-      <SearchBar />
+      <SearchBar
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        showFilters={showFilters}
+        setShowFilters={setShowFilters}
+      />
       <Account />
-      <Cart/>
+      <Cart />
     </nav>
   );
 }
