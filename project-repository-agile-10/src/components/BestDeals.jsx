@@ -1,8 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 
-function BestDeals({ searchTerm, selectedCategory }) {
+function BestDeals({
+  searchTerm,
+  selectedCategory,
+  selectedColor,
+  selectedSize,
+  inStockOnly,
+  sortOption,
+  minPrice,
+  maxPrice,
+}) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,35 +36,105 @@ function BestDeals({ searchTerm, selectedCategory }) {
     fetchProducts();
   }, []);
 
-  const filteredProducts = products.filter((product) => {
-    const search = searchTerm.trim().toLowerCase();
-    const searchWords = search === "" ? [] : search.split(/\s+/);
+  const filteredProducts = useMemo(() => {
+    const filtered = products.filter((product) => {
+      const search = searchTerm.trim().toLowerCase();
+      const searchWords = search === "" ? [] : search.split(/\s+/);
 
-    const variationColors = Array.isArray(product.variations)
-      ? product.variations
-          .map((variation) => variation.color || "")
-          .join(" ")
-          .toLowerCase()
-      : "";
+      const variations = Array.isArray(product.variations)
+        ? product.variations
+        : [];
 
-    const searchableText = `
-      ${product.title || ""}
-      ${product.description || ""}
-      ${product.category || ""}
-      ${variationColors}
-    `.toLowerCase();
+      const variationColors = variations
+        .map((variation) => variation?.color || "")
+        .filter(Boolean);
 
-    const matchesSearch =
-      searchWords.length === 0 ||
-      searchWords.every((word) => searchableText.includes(word));
+      const variationSizes = variations
+        .map((variation) => variation?.size || "")
+        .filter(Boolean);
 
-    const matchesCategory =
-      selectedCategory === "All" ||
-      !product.category ||
-      product.category === selectedCategory;
+      const totalStock = variations.reduce(
+        (total, variation) => total + (Number(variation?.stock) || 0),
+        0
+      );
 
-    return matchesSearch && matchesCategory;
-  });
+      const searchableText = `
+        ${product.title || ""}
+        ${product.description || ""}
+        ${product.category || ""}
+        ${variationColors.join(" ")}
+        ${variationSizes.join(" ")}
+      `.toLowerCase();
+
+      const matchesSearch =
+        searchWords.length === 0 ||
+        searchWords.every((word) => searchableText.includes(word));
+
+      const matchesCategory =
+        selectedCategory === "All" ||
+        (product.category || "").toLowerCase() === selectedCategory.toLowerCase();
+
+      const matchesColor =
+        selectedColor === "All" ||
+        variationColors.some(
+          (color) => color.toLowerCase() === selectedColor.toLowerCase()
+        );
+
+      const matchesSize =
+        selectedSize === "All" ||
+        variationSizes.some(
+          (size) => String(size).toLowerCase() === selectedSize.toLowerCase()
+        );
+
+      const matchesPrice = (() => {
+        const price = Number(product.price) || 0;
+        return price >= minPrice && price <= maxPrice;
+      })();
+
+      const matchesStock = !inStockOnly || totalStock > 0;
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesColor &&
+        matchesSize &&
+        matchesPrice &&
+        matchesStock
+      );
+    });
+
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortOption === "price-low-high") {
+        return (Number(a.price) || 0) - (Number(b.price) || 0);
+      }
+
+      if (sortOption === "price-high-low") {
+        return (Number(b.price) || 0) - (Number(a.price) || 0);
+      }
+
+      if (sortOption === "name-a-z") {
+        return (a.title || "").localeCompare(b.title || "");
+      }
+
+      if (sortOption === "name-z-a") {
+        return (b.title || "").localeCompare(a.title || "");
+      }
+
+      return 0;
+    });
+
+    return sorted;
+  }, [
+    products,
+    searchTerm,
+    selectedCategory,
+    selectedColor,
+    selectedSize,
+    minPrice,
+    maxPrice,
+    inStockOnly,
+    sortOption,
+  ]);
 
   return (
     <section className="best-deals">
@@ -84,20 +163,6 @@ function BestDeals({ searchTerm, selectedCategory }) {
                   ? product.images[0]
                   : "https://via.placeholder.com/220x180?text=No+Image";
 
-              const colors = Array.isArray(product.variations)
-                ? product.variations
-                    .map((variation) => variation.color)
-                    .filter(Boolean)
-                    .join(", ")
-                : "N/A";
-
-              const stock = Array.isArray(product.variations)
-                ? product.variations.reduce(
-                    (total, variation) => total + (variation.stock || 0),
-                    0
-                  )
-                : "N/A";
-
               return (
                 <div key={product.id} className="product-card">
                   <img
@@ -106,12 +171,9 @@ function BestDeals({ searchTerm, selectedCategory }) {
                     className="product-image"
                   />
 
-                  <h3>{product.title}</h3>
-                  <p>{product.description}</p>
-                  <p>Category: {product.category || "N/A"}</p>
-                  <p>Color: {colors}</p>
-                  <p>Stock: {stock}</p>
-                  <p>Price: ${product.price ?? "N/A"}</p>
+                  <h3 className="product-title">{product.title}</h3>
+                  <p className="product-description">{product.description}</p>
+                  <p className="product-price">${product.price ?? "N/A"}</p>
                 </div>
               );
             })
