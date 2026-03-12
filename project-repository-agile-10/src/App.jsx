@@ -5,8 +5,10 @@ import AdminPage from "./pages/AdminPage";
 import ProductCreation from "./pages/ProductCreation";  
 import RegisterUser from "./pages/RegisterUser";
 import SellerPage from "./pages/SellerPage";
-import UserToSellerForm from "./pages/ UserToSellerForm";
+import UserToSellerForm from "./pages/UserToSellerForm";
 import ViewAndTrack from "./pages/ViewAndTrack";
+import SearchResults from "./pages/SearchResults";
+
 
 function App() {
   return (
@@ -22,6 +24,8 @@ function App() {
       <Route path="/sell/product-creation" element={<ProductCreation />} />
       <Route path="/sell" element={<SellerPage />} />
       <Route path="/sell/view-products" element={<ViewAndTrack />} />
+      {/* Search Bar */}
+      <Route path="/search" element={<SearchResults />} />
     </Routes>
   );
 }
