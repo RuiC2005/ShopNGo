@@ -53,10 +53,11 @@ button:focus-visible {
 .navbar {
   display: flex;
   align-items: center;
-  gap: 20px; 
+  gap: 20px;
   padding: 20px 40px;
+  width: 100%;
+  box-sizing: border-box;
 }
-
 
 /* ===============================
    LOGO COMPONENT
@@ -78,26 +79,139 @@ button:focus-visible {
 ================================= */
 
 .search-container {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+}
+
+.search-input-wrapper {
   position: relative;
-  display: inline-block;
+  flex: 1;
+  max-width: 1180px;
 }
 
 .search-input {
-  padding: 20px 30px;
+  width: 100%;
+  padding: 20px 30px 20px 42px;
   border-radius: 16px;
   border: 3px solid #3b82f6;
-  width: 900px;
+  box-sizing: border-box;
 }
 
 .search-icon {
   position: absolute;
-  left: 12px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   font-size: 14px;
   opacity: 0.6;
+  pointer-events: none;
 }
 
+
+/* ===============================
+   FILTER POPUP
+================================= */
+
+.filter-hover-area {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.filters-button {
+  width: 56px;
+  height: 56px;
+  background: #1f1f1f;
+  border: none;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: white;
+  padding: 0;
+}
+
+.filters-button:hover {
+  background: #111;
+  border-color: transparent;
+}
+
+.filters-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+
+  width: 260px;                 /* slightly wider */
+  background: white;
+  border-radius: 12px;
+  padding: 12px;
+
+  display: grid;                /* makes it box-shaped */
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition: all 0.2s ease;
+  z-index: 9999;
+}
+
+.filters-popup::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 0;
+  width: 100%;
+  height: 10px;
+}
+
+.filter-hover-area:hover .filters-popup {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.filter-group:nth-child(3) {
+  grid-column: span 2;
+}
+
+.filter-group h3 {
+  font-size: 12px;
+  margin: 0 0 4px 0;
+  font-weight: 600;
+  color: #111827;
+}
+
+.filter-group button,
+.filter-group select,
+.filter-group input {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #111;
+  box-sizing: border-box;
+}
+
+.filter-group button:hover,
+.filter-group select:hover {
+  background: #f3f4f6;
+}
 
 /* ===============================
    CATEGORY BAR COMPONENT
@@ -105,25 +219,28 @@ button:focus-visible {
 
 .category-bar {
   display: flex;
-  gap: 40px;
-  padding: 15px 40px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
   background-color: #d9dde4;
   border-top: 2px solid #4577db;
   border-bottom: 2px solid #4577db;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .category-link {
-  text-decoration: none;
-  color: #0f0e0e;
+  background: #f3f4f6;
+  color: #111;
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: all 0.2s ease;
 }
-
-.category-link:hover {
-  color: #2563eb;
-}
-
 
 /* ===============================
    BEST DEALS COMPONENT
@@ -150,13 +267,15 @@ button:focus-visible {
 .best-deals-button {
   font-size: 18px;
   margin-top: 15px;
-  background:  rgb(255, 255, 255) ;
+  background: rgb(255, 255, 255);
   color: #2563eb;
 }
+
 
 /* ===============================
    ACCOUNT COMPONENT
 ================================= */
+
 .account {
   display: flex;
   align-items: center;
@@ -176,7 +295,7 @@ button:focus-visible {
 
 .account-small {
   font-size: 12px;
-  color: #6b7280;;
+  color: #6b7280;
 }
 
 .account-bold {
@@ -184,6 +303,7 @@ button:focus-visible {
   font-size: 14px;
   color: #2563eb;
 }
+
 
 /* ===============================
    CART COMPONENT
@@ -260,6 +380,7 @@ button:focus-visible {
   cursor: pointer;
 }
 
+
 /* ===============================
    ADMIN PAGE
 ================================= */
@@ -322,8 +443,9 @@ button:focus-visible {
   font-weight: 600;
 }
 
+
 /* ===============================
-  SELLER PAGE 
+  SELLER PAGE
 ================================= */
 
 .seller-page {
@@ -391,8 +513,9 @@ button:focus-visible {
   }
 }
 
+
 /* ===============================
-          DROP DOWN MENU
+   DROP DOWN MENU
 ================================= */
 
 .account-dropdown {
@@ -501,6 +624,7 @@ button:focus-visible {
   color: #b91c1c;
 }
 
+
 /* ===============================
    UPGRADE FORM PAGE
 ================================= */
@@ -596,4 +720,114 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
+}
+
+
+/* ===============================
+   PRODUCTS
+================================= */
+
+.available-products-title {
+  margin-top: 30px;
+  margin-bottom: 20px;
+  font-size: 28px;
+  font-weight: 800;
+  color: #0d2cff;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.product-card {
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.product-image {
+  width: 100%;
+  height: 240px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 20px;
+  background: #f8f8f8;
+}
+
+.product-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0d2cff;
+  margin: 0 0 12px 0;
+}
+
+.product-description {
+  font-size: 18px;
+  color: #0d2cff;
+  margin: 0 0 12px 0;
+}
+
+.product-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0d2cff;
+  margin: 0;
+}
+
+@media (max-width: 1200px) {
+  .products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .products-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ===============================
+   FILTER GROUPS INSIDE POPUP
+================================= */
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 100px;
+  margin-bottom: 10px;
+}
+
+.filter-group h3 {
+  font-size: 13px;
+  margin: 0;
+  font-weight: 600;
+  color: #111827;
+}
+
+.filter-group button,
+.filter-group select {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #111;
+}
+
+.filter-group button:hover,
+.filter-group select:hover {
+  background: #f3f4f6;
 }
