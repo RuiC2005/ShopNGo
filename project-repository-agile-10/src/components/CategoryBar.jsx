@@ -1,29 +1,25 @@
+
 function CategoryBar({ selectedCategory, setSelectedCategory }) {
   const categories = [
-    "All",
     "Electronics",
-    "Clothing",
-    "Furniture",
+    "Computers",
+    "Mobile Phones",
+    "Cameras",
     "Gaming",
-    "Accessories",
-    "Kitchen",
-    "Appliances",
-    "Home",
-    "Office",
-    "Garden",
-    "Tools",
-    "Jewelry",
-    "Fruits",
-    "Audio"
+    "Audio",
+    "Clothing"
   ];
 
   return (
-    <div className="category-bar">
+    <div className="flex justify-start px-8 py-3 bg-white border-b border-gray-200 w-full overflow-x-auto gap-8">
       {categories.map((category, index) => (
         <button
           key={index}
           type="button"
-          className={`category-link ${selectedCategory === category ? "active" : ""}`}
+          className={`bg-transparent border-none text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap outline-none ${selectedCategory === category
+              ? "text-blue-600 font-bold"
+              : "text-gray-800 hover:text-blue-600"
+            }`}
           onClick={() => setSelectedCategory(category)}
         >
           {category}

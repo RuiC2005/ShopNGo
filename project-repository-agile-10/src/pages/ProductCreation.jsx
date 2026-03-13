@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import UserToSellerForm from "./UserToSellerForm";
 
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { auth, db, storage } from "../firebase";
@@ -146,37 +147,31 @@ function ProductCreation() {
     <>
       <Navbar />
 
-      <div className="admin-page">
+      <div className="bg-gray-50 p-10 min-h-[70vh]">
 
         <button
           onClick={() => navigate("/sell")}
-          style={{
-            marginBottom: "1rem",
-            background: "#e0e0e0",
-            border: "none",
-            padding: "0.5rem 1rem",
-            borderRadius: "6px",
-            cursor: "pointer"
-          }}
+          className="mb-4 bg-gray-200 border-none py-2 px-4 rounded-md cursor-pointer hover:bg-gray-300 font-medium"
         >
           ← Back to Seller Center
         </button>
 
-        <div className="admin-header">
-          <h1 className="admin-title">Sell an Item</h1>
-          <p className="admin-subtitle">
+        <div className="max-w-[1100px] mx-auto mb-6">
+          <h1 className="m-0 text-[32px] font-extrabold text-gray-900">Sell an Item</h1>
+          <p className="mt-2 text-gray-500">
             Create product listings with descriptions and variations.
           </p>
         </div>
 
-        <div className="admin-card">
-          <form onSubmit={handleCreateProduct} style={{ display: "grid", gap: "10px" }}>
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 max-w-[1100px] mx-auto">
+          <form onSubmit={handleCreateProduct} className="grid gap-3.5">
 
             <input
               type="text"
               placeholder="Product title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
             <textarea
@@ -184,6 +179,7 @@ function ProductCreation() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
             <input
@@ -191,11 +187,13 @@ function ProductCreation() {
               placeholder="Brand"
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             >
               <option value="">Select Category</option>
               <option value="Electronics">Electronics</option>
@@ -226,9 +224,10 @@ function ProductCreation() {
               placeholder="Product price ($)"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
-            <label>Upload product image</label>
+            <label className="font-semibold text-gray-700 mt-2">Upload product image</label>
 
             <input
               type="file"
@@ -237,37 +236,35 @@ function ProductCreation() {
                 const file = e.target.files?.[0];
                 if (file) setImageFile(file);
               }}
+              className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
             />
 
-            <p style={{ textAlign: "center", fontWeight: "bold" }}>OR</p>
+            <p className="text-center font-bold text-gray-500 my-2">OR</p>
 
             <input
               type="text"
               placeholder="Paste Image URL (https://...)"
               value={imageUrlInput}
               onChange={(e) => setImageUrlInput(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
             {previewImage && (
               <img
                 src={previewImage}
                 alt="Preview"
-                style={{
-                  width: "200px",
-                  marginTop: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #ddd"
-                }}
+                className="w-[200px] mt-2.5 rounded-md border border-gray-200"
               />
             )}
 
-            <h3>Product Variations</h3>
+            <h3 className="mt-4 mb-2 text-xl font-bold text-gray-800">Product Variations</h3>
 
             <input
               type="text"
               placeholder="Color"
               value={colorInput}
               onChange={(e) => setColorInput(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
             {requiresSize && (
@@ -276,6 +273,7 @@ function ProductCreation() {
                 placeholder="Size"
                 value={sizeInput}
                 onChange={(e) => setSizeInput(e.target.value)}
+                className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             )}
 
@@ -284,13 +282,14 @@ function ProductCreation() {
               placeholder="Stock"
               value={stockInput}
               onChange={(e) => setStockInput(e.target.value)}
+              className="p-3 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
-            <button type="button" onClick={handleAddVariation}>
+            <button type="button" onClick={handleAddVariation} className="mt-2 bg-gray-100 text-gray-800 py-2.5 px-4 rounded-lg font-semibold border-2 border-gray-200 hover:bg-gray-200 transition-colors">
               Add Variation
             </button>
 
-            <button type="submit">Save Product</button>
+            <button type="submit" className="mt-4 bg-blue-600 text-white py-3 px-4 rounded-lg font-bold text-lg hover:bg-blue-700 transition-colors">Save Product</button>
 
           </form>
         </div>

@@ -76,68 +76,68 @@ function AdminPage() {
       <Navbar />
       <CategoryBar />
 
-      <div className="admin-page">
-        <div className="admin-header">
-          <h1 className="admin-title">Admin</h1>
-          <p className="admin-subtitle">
+      <div className="bg-gray-50 p-10 min-h-[70vh]">
+        <div className="max-w-[1100px] mx-auto mb-6">
+          <h1 className="m-0 text-[32px] font-extrabold text-gray-900">Admin</h1>
+          <p className="mt-2 text-gray-500">
             Manage products, orders, and users.
           </p>
         </div>
 
         {/*Seller Requests Section */}
-        <div className="admin-card">
-          <h2>Seller Requests</h2>
+        <div className="max-w-[1100px] mx-auto mb-5">
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <h2 className="mt-0 mb-2 text-gray-900 font-bold text-xl">Seller Requests</h2>
 
-          {requests.length === 0 && (
-            <p>No pending seller requests.</p>
-          )}
+            {requests.length === 0 && (
+              <p>No pending seller requests.</p>
+            )}
 
-          {requests.map((req) => (
-            <div key={req.id} style={{ marginBottom: "15px" }}>
-              <p><strong>Email:</strong> {req.email}</p>
-              <p><strong>Store:</strong> {req.storeName}</p>
-              <p><strong>Reason:</strong> {req.reason}</p>
+            {requests.map((req) => (
+              <div key={req.id} style={{ marginBottom: "15px" }}>
+                <p><strong>Email:</strong> {req.email}</p>
+                <p><strong>Store:</strong> {req.storeName}</p>
+                <p><strong>Reason:</strong> {req.reason}</p>
 
-              <button
-                className="admin-btn"
-                onClick={() => approveRequest(req)}
-                style={{ marginRight: "10px", backgroundColor: "green" }}
-              >
-                Approve
-              </button>
+                <button
+                  className="bg-green-600 text-white border-none py-2.5 px-4.5 rounded-lg cursor-pointer font-semibold transition-all duration-200 hover:bg-green-700 hover:-translate-y-px active:translate-y-0 mr-2.5"
+                  onClick={() => approveRequest(req)}
+                >
+                  Approve
+                </button>
 
-              <button
-                className="admin-btn"
-                onClick={() => denyRequest(req)}
-                style={{ backgroundColor: "red" }}
-              >
-                Deny
-              </button>
+                <button
+                  className="bg-red-600 text-white border-none py-2.5 px-4.5 rounded-lg cursor-pointer font-semibold transition-all duration-200 hover:bg-red-700 hover:-translate-y-px active:translate-y-0"
+                  onClick={() => denyRequest(req)}
+                >
+                  Deny
+                </button>
 
-              <hr />
-            </div>
-          ))}
+                <hr />
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="admin-grid">
-          <div className="admin-card">
-            <h2>Products</h2>
-            <p>Add / edit / remove products.</p>
+        <div className="max-w-[1100px] mx-auto grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <h2 className="mt-0 mb-2 text-gray-900 font-bold text-xl">Products</h2>
+            <p className="m-0 mb-4 text-gray-500">Add / edit / remove products.</p>
           </div>
 
-          <div className="admin-card">
-            <h2>Orders</h2>
-            <p>View orders, update status.</p>
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <h2 className="mt-0 mb-2 text-gray-900 font-bold text-xl">Orders</h2>
+            <p className="m-0 mb-4 text-gray-500">View orders, update status.</p>
           </div>
 
-          <div className="admin-card">
-            <h2>Users</h2>
-            <p>View users, manage roles.</p>
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <h2 className="mt-0 mb-2 text-gray-900 font-bold text-xl">Users</h2>
+            <p className="m-0 mb-4 text-gray-500">View users, manage roles.</p>
           </div>
 
-          <div className="admin-card">
-            <h2>Analytics</h2>
-            <p>Sales totals, top products.</p>
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <h2 className="mt-0 mb-2 text-gray-900 font-bold text-xl">Analytics</h2>
+            <p className="m-0 mb-4 text-gray-500">Sales totals, top products.</p>
           </div>
         </div>
       </div>
