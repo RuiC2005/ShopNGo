@@ -2,32 +2,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth, db } from "../firebase";
 import { useAuthUser } from "../hooks/useAuthUser";
-import { doc, getDoc } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 function Account() {
-  const user = useAuthUser();
+  const { user, role } = useAuthUser();
   const nav = useNavigate();
-  const [role, setRole] = useState(null);
-
-  //Fetch role from Firestore
-  useEffect(() => {
-    async function fetchRole() {
-      if (!user) return;
-
-      try {
-        const docSnap = await getDoc(doc(db, "users", user.uid));
-
-        if (docSnap.exists()) {
-          setRole(docSnap.data().role);
-        }
-      } catch (err) {
-        console.error("Error fetching role:", err);
-      }
-    }
-
-    fetchRole();
-  }, [user]);
 
   async function handleSignOut() {
     await signOut(auth);
@@ -35,50 +14,59 @@ function Account() {
   }
 
   return (
-    <div className="account-dropdown">
+    <div className="relative group">
       <button
-        className="account-trigger"
+        className="flex items-center gap-2 bg-transparent border-none cursor-pointer py-1.5 px-2 rounded-lg text-gray-900 transition-colors hover:bg-gray-100"
         type="button"
         onClick={() => {
-          nav("/account");
+          nav(user ? "/account" : "/register");
         }}
       >
-        <div className="account-avatar" />
-        <div className="account-text">
-          <div className="account-small">
-            Hello{user ? `, ${user.email}` : ","}
-          </div>
-          <span className="account-bold">
-            {user ? "Account" : "Sign In"}
-          </span>
+        <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-gray-700 bg-white mr-1">
+          <svg className="w-4 h-4 text-gray-700" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"></path></svg>
+        </div>
+        <div className="flex flex-col leading-tight text-left">
+          {user ? (
+            <>
+              <div className="text-xs text-gray-500">Hello, {user.email.split('@')[0]}</div>
+              <span className="font-extrabold text-sm text-gray-900">Account</span>
+            </>
+          ) : (
+             <>
+               <div className="text-xs text-gray-500">Hello, sign in</div>
+               <span className="font-extrabold text-sm text-gray-900">Account</span>
+             </>
+          )}
         </div>
       </button>
 
       {/* Show dropdown only if logged in */}
       {user && (
-        <div className="account-menu">
-          <Link className="account-menu-item" to="/account">
-            My ShopNGo Account
-          </Link>
-
-          {/*ONLY show if role is buyer */}
-          {role === "buyer" && (
-            <Link
-              className="account-menu-item"
-              to="/user-2-seller-form"
-            >
-              Become a Seller
+        <div className="absolute top-full right-0 pt-2 w-64 z-[9999] opacity-0 invisible pointer-events-none transition-all duration-150 group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.12)] overflow-hidden -translate-y-1.5 transition-transform duration-150 group-hover:translate-y-0">
+            <Link className="block px-3.5 py-3 no-underline text-gray-900 font-semibold bg-white border-none w-full text-left cursor-pointer transition-colors hover:bg-gray-50" to="/account">
+              My ShopNGo Account
             </Link>
-          )}
 
-          <div className="account-menu-divider" />
+            {/*ONLY show if role is buyer */}
+            {role === "buyer" && (
+              <Link
+                className="block px-3.5 py-3 no-underline text-gray-900 font-semibold bg-white border-none w-full text-left cursor-pointer transition-colors hover:bg-gray-50"
+                to="/become-seller"
+              >
+                Become a Seller
+              </Link>
+            )}
 
-          <button
-            className="account-menu-item danger"
-            onClick={handleSignOut}
-          >
-            Sign Out
-          </button>
+            <div className="h-px bg-gray-200" />
+
+            <button
+              className="block px-3.5 py-3 no-underline text-red-600 font-semibold bg-white border-none w-full text-left cursor-pointer transition-colors hover:bg-gray-50"
+              onClick={handleSignOut}
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
       )}
     </div>

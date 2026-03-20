@@ -8,6 +8,7 @@ import SellerPage from "./pages/SellerPage";
 import UserToSellerForm from "./pages/UserToSellerForm";
 import ViewAndTrack from "./pages/ViewAndTrack";
 import SearchResults from "./pages/SearchResults";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 
 function App() {
@@ -17,13 +18,33 @@ function App() {
       <Route path="/ShopNGo/home" element={<LandingPage />} />
       <Route path="/account" element={<UserPage />} />
       <Route path="/register" element={<RegisterUser />} />
-      <Route path="/admin" element={<AdminPage />} />
+      <Route path="/admin" element={
+        <ProtectedRoute allowedRoles={["admin"]}>
+          <AdminPage />
+        </ProtectedRoute>
+      } />
 
       {/* Seller Pages/Routes */}
-      <Route path="/user-2-seller-form" element={<UserToSellerForm />} />
-      <Route path="/sell/product-creation" element={<ProductCreation />} />
-      <Route path="/sell" element={<SellerPage />} />
-      <Route path="/sell/view-products" element={<ViewAndTrack />} />
+      <Route path="/become-seller" element={
+        <ProtectedRoute allowedRoles={["buyer"]}>
+          <UserToSellerForm />
+        </ProtectedRoute>
+      } />
+      <Route path="/sell/product-creation" element={
+        <ProtectedRoute allowedRoles={["seller"]}>
+          <ProductCreation />
+        </ProtectedRoute>
+      } />
+      <Route path="/sell" element={
+        <ProtectedRoute allowedRoles={["seller"]}>
+          <SellerPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/sell/view-products" element={
+        <ProtectedRoute allowedRoles={["seller"]}>
+          <ViewAndTrack />
+        </ProtectedRoute>
+      } />
       {/* Search Bar */}
       <Route path="/search" element={<SearchResults />} />
     </Routes>

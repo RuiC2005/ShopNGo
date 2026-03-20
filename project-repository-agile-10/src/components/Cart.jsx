@@ -1,7 +1,7 @@
 function Cart() {
   return (
-    <div className="cart">
-      <div className="cart-icon">
+    <div className="flex items-center gap-1.5 cursor-pointer ml-3">
+      <div className="text-gray-800">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="26"
@@ -19,7 +19,7 @@ function Cart() {
         </svg>
       </div>
 
-      <span className="cart-text">Cart</span>
+      <span className="font-semibold text-gray-900">Cart</span>
     </div>
   );
 }

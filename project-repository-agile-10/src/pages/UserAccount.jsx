@@ -1,6 +1,7 @@
 import Navbar from "../components/Navbar";
 import { Link, Navigate } from "react-router-dom";
 import { auth } from "../firebase";
+import "./UserPage.css";
 
 function UserAccount() {
   const user = auth.currentUser;
