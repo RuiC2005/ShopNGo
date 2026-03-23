@@ -3,11 +3,32 @@ import { useLocation } from "react-router-dom";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import Navbar from "../components/Navbar";
+import { useCart } from "../contexts/CartContext";
 
 function SearchResults() {
 
   const [results, setResults] = useState([]);
   const [sortOrder, setSortOrder] = useState("relevance");
+  const [quantities, setQuantities] = useState({});
+  const { addToCart } = useCart();
+
+  const updateQuantity = (productId, newQuantity) => {
+    if (newQuantity < 1) return;
+    setQuantities(prev => ({
+      ...prev,
+      [productId]: newQuantity
+    }));
+  };
+
+  const handleAddToCart = (product) => {
+    const quantity = quantities[product.id] || 1;
+    addToCart(product, quantity);
+    // Reset quantity to 1 after adding
+    setQuantities(prev => ({
+      ...prev,
+      [product.id]: 1
+    }));
+  };
 
   const query = new URLSearchParams(useLocation().search).get("q") || "";
 
@@ -89,9 +110,37 @@ function SearchResults() {
                 </p>
 
                 <div className="mt-auto w-full text-left">
-                  <p className="font-bold text-xl text-blue-600 m-0">
+                  <p className="font-bold text-xl text-blue-600 m-0 mb-3">
                     ${Number(p.price).toFixed(2)}
                   </p>
+
+                  {/* QUANTITY SELECTOR */}
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="text-sm text-gray-600">Qty:</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) - 1)}
+                        className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-semibold transition-colors"
+                        disabled={(quantities[p.id] || 1) <= 1}
+                      >
+                        -
+                      </button>
+                      <span className="w-8 text-center font-medium">{quantities[p.id] || 1}</span>
+                      <button
+                        onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) + 1)}
+                        className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-semibold transition-colors"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => handleAddToCart(p)}
+                    className="w-full bg-[#2A75FF] text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-blue-600 transition-colors"
+                  >
+                    Add to Cart
+                  </button>
                 </div>
               </div>
             ))}

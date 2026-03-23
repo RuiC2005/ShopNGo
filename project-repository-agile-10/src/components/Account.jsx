@@ -1,8 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { auth, db } from "../firebase";
+import { auth } from "../firebase";
 import { useAuthUser } from "../hooks/useAuthUser";
-import { useState } from "react";
 
 function Account() {
   const { user, role } = useAuthUser();
@@ -32,10 +31,10 @@ function Account() {
               <span className="font-extrabold text-sm text-gray-900">Account</span>
             </>
           ) : (
-             <>
-               <div className="text-xs text-gray-500">Hello, sign in</div>
-               <span className="font-extrabold text-sm text-gray-900">Account</span>
-             </>
+            <>
+              <div className="text-xs text-gray-500">Hello, sign in</div>
+              <span className="font-extrabold text-sm text-gray-900">Account</span>
+            </>
           )}
         </div>
       </button>
@@ -46,6 +45,10 @@ function Account() {
           <div className="bg-white border border-gray-200 rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.12)] overflow-hidden -translate-y-1.5 transition-transform duration-150 group-hover:translate-y-0">
             <Link className="block px-3.5 py-3 no-underline text-gray-900 font-semibold bg-white border-none w-full text-left cursor-pointer transition-colors hover:bg-gray-50" to="/account">
               My ShopNGo Account
+            </Link>
+
+            <Link className="block px-3.5 py-3 no-underline text-gray-900 font-semibold bg-white border-t border-gray-100 w-full text-left cursor-pointer transition-colors hover:bg-gray-50" to="/orders">
+              Order History
             </Link>
 
             {/*ONLY show if role is buyer */}
