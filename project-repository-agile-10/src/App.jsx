@@ -2,12 +2,15 @@ import { Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import UserPage from "./pages/UserPage";
 import AdminPage from "./pages/AdminPage";
-import ProductCreation from "./pages/ProductCreation";  
+import ProductCreation from "./pages/ProductCreation";
 import RegisterUser from "./pages/RegisterUser";
 import SellerPage from "./pages/SellerPage";
 import UserToSellerForm from "./pages/UserToSellerForm";
 import ViewAndTrack from "./pages/ViewAndTrack";
 import SearchResults from "./pages/SearchResults";
+import CartPage from "./pages/CartPage";
+import CheckoutSuccessPage from "./pages/CheckoutSuccessPage";
+import OrderHistoryPage from "./pages/OrderHistoryPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 
@@ -45,8 +48,11 @@ function App() {
           <ViewAndTrack />
         </ProtectedRoute>
       } />
-      {/* Search Bar */}
       <Route path="/search" element={<SearchResults />} />
+      <Route path="/cart" element={<CartPage />} />
+      {/*<Route path="/checkout" element={<CheckoutPage />} /> */}
+      <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+      <Route path="/orders" element={<OrderHistoryPage />} />
     </Routes>
   );
 }
