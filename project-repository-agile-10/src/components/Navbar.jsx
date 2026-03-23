@@ -15,7 +15,6 @@ function Navbar({
   minPrice,
   setMinPrice,
   maxPrice,
-  setMaxPrice,
   inStockOnly,
   setInStockOnly,
   sortOption,

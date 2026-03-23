@@ -8,6 +8,9 @@ import SellerPage from "./pages/SellerPage";
 import UserToSellerForm from "./pages/UserToSellerForm";
 import ViewAndTrack from "./pages/ViewAndTrack";
 import SearchResults from "./pages/SearchResults";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import CheckoutSuccessPage from "./pages/CheckoutSuccessPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 
@@ -47,6 +50,9 @@ function App() {
       } />
       {/* Search Bar */}
       <Route path="/search" element={<SearchResults />} />
+      <Route path="/cart" element={<CartPage />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
     </Routes>
   );
 }
