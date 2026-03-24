@@ -7,14 +7,14 @@ import { FaHeart } from "react-icons/fa";
 
 function Navbar() {
   return (
-    <header className="flex flex-col">
-      <div className="w-full bg-gradient-to-r from-[#F9ABC8] via-[#7CC8F8] to-[#9DDCFF] py-2 text-center text-sm font-semibold text-white">
+    <header className="relative z-[20000] flex flex-col overflow-visible">
+      <div className="relative z-[20001] w-full bg-gradient-to-r from-[#F9ABC8] via-[#7CC8F8] to-[#9DDCFF] py-2 text-center text-sm font-semibold text-white">
         Free shipping on orders over $50 • Fresh deals added daily
       </div>
 
-      <nav className="w-full border-b border-white/60 bg-[rgba(255,255,255,0.78)] px-4 py-4 backdrop-blur-md sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center justify-between gap-4">
+      <nav className="relative z-[20001] w-full overflow-visible border-b border-white/60 bg-[rgba(255,255,255,0.82)] px-4 py-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-4 overflow-visible lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center justify-between gap-4 overflow-visible">
             <Logo />
 
             <div className="flex items-center gap-3 lg:hidden">
@@ -32,7 +32,7 @@ function Navbar() {
             <SearchBar />
           </div>
 
-          <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden items-center gap-3 overflow-visible lg:flex">
             <Account />
 
             <Link

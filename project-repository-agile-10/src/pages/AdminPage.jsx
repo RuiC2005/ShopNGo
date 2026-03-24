@@ -1,17 +1,22 @@
 import Navbar from "../components/Navbar";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { db } from "../firebase";
 import {
   collection,
   getDocs,
+  onSnapshot,
   query,
   where,
   updateDoc,
   doc,
 } from "firebase/firestore";
+import { useAuthUser } from "../hooks/useAuthUser";
 
 function AdminPage() {
+  const { user } = useAuthUser();
   const [requests, setRequests] = useState([]);
+  const [questions, setQuestions] = useState([]);
+  const [replyInputs, setReplyInputs] = useState({});
 
   useEffect(() => {
     async function fetchRequests() {
@@ -32,6 +37,36 @@ function AdminPage() {
 
     fetchRequests();
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, "productQuestions"),
+      (snapshot) => {
+        const list = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
+        }));
+
+        list.sort((a, b) => {
+          const aTime = a.createdAt?.seconds || 0;
+          const bTime = b.createdAt?.seconds || 0;
+          return bTime - aTime;
+        });
+
+        setQuestions(list);
+      },
+      (error) => {
+        console.error("Error loading admin questions:", error);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  const pendingQuestions = useMemo(
+    () => questions.filter((q) => !q.answerText),
+    [questions]
+  );
 
   async function approveRequest(request) {
     try {
@@ -61,6 +96,37 @@ function AdminPage() {
     }
   }
 
+  async function handleAnswerQuestion(questionId) {
+    const answer = (replyInputs[questionId] || "").trim();
+
+    if (!answer) {
+      alert("Please write an answer first.");
+      return;
+    }
+
+    if (!user?.uid || !user?.email) {
+      alert("You must be signed in.");
+      return;
+    }
+
+    try {
+      await updateDoc(doc(db, "productQuestions", questionId), {
+        answerText: answer,
+        answeredByUid: user.uid,
+        answeredByEmail: user.email,
+        answeredByRole: "admin",
+      });
+
+      setReplyInputs((prev) => ({
+        ...prev,
+        [questionId]: "",
+      }));
+    } catch (error) {
+      console.error(error);
+      alert("Could not submit answer.");
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -72,7 +138,7 @@ function AdminPage() {
               Admin Center
             </h1>
             <p className="text-[#6F829A]">
-              Manage seller requests, platform activity, and future admin tools.
+              Manage seller requests and answer questions for any product.
             </p>
           </div>
 
@@ -82,157 +148,103 @@ function AdminPage() {
             </h2>
 
             <div className="rounded-[28px] border border-white/70 bg-white/90 p-8 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
-              {requests.length === 0 && (
-                <div className="py-8 text-center">
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#FDECF3] text-[#E16A8C]">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="26"
-                      height="26"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
+              {requests.length === 0 ? (
+                <p className="text-[#6F829A]">
+                  No pending seller requests at this time.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {requests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#F2E8EE] bg-[#FFF9FC] p-5 md:flex-row md:items-center"
                     >
-                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                      <polyline points="22 4 12 14.01 9 11.01" />
-                    </svg>
-                  </div>
-                  <p className="font-medium text-[#6F829A]">
-                    No pending seller requests at this time.
-                  </p>
+                      <div>
+                        <h3 className="mb-1 text-lg font-bold text-[#24324A]">
+                          {req.storeName}
+                        </h3>
+                        <p className="mb-1 text-sm text-[#6F829A]">
+                          <strong>Email:</strong> {req.email}
+                        </p>
+                        <p className="text-sm italic text-[#8CA0B8]">
+                          "{req.reason}"
+                        </p>
+                      </div>
+
+                      <div className="flex gap-3">
+                        <button
+                          className="rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
+                          onClick={() => approveRequest(req)}
+                        >
+                          Approve
+                        </button>
+
+                        <button
+                          className="rounded-full border border-[#F4CCD8] bg-[#FFF6F9] px-6 py-3 font-bold text-[#D85E83] hover:bg-[#FDECF3]"
+                          onClick={() => denyRequest(req)}
+                        >
+                          Deny
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
-
-              <div className="space-y-4">
-                {requests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#F2E8EE] bg-[#FFF9FC] p-5 transition-all hover:bg-white md:flex-row md:items-center"
-                  >
-                    <div>
-                      <h3 className="mb-1 text-lg font-bold text-[#24324A]">
-                        {req.storeName}
-                      </h3>
-                      <p className="mb-1 text-sm text-[#6F829A]">
-                        <strong>Email:</strong> {req.email}
-                      </p>
-                      <p className="text-sm italic text-[#8CA0B8]">
-                        "{req.reason}"
-                      </p>
-                    </div>
-
-                    <div className="flex gap-3">
-                      <button
-                        className="flex-1 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white transition-all hover:bg-[#67bced] md:flex-none"
-                        onClick={() => approveRequest(req)}
-                      >
-                        Approve
-                      </button>
-
-                      <button
-                        className="flex-1 rounded-full border border-[#F4CCD8] bg-[#FFF6F9] px-6 py-3 font-bold text-[#D85E83] transition-all hover:bg-[#FDECF3] md:flex-none"
-                        onClick={() => denyRequest(req)}
-                      >
-                        Deny
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
 
-          <h2 className="mb-4 text-2xl font-bold text-[#24324A]">
-            Quick Actions
-          </h2>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                title: "Products",
-                text: "Manage full catalog inventory and categorization.",
-                icon: (
-                  <>
-                    <path d="M21 8v13H3V8" />
-                    <path d="M1 3h22v5H1z" />
-                    <path d="M10 12h4" />
-                  </>
-                ),
-              },
-              {
-                title: "Orders",
-                text: "View high-level order processing and shipment statuses.",
-                icon: (
-                  <>
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </>
-                ),
-              },
-              {
-                title: "Users",
-                text: "Promote, demote, or suspend user accounts remotely.",
-                icon: (
-                  <>
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </>
-                ),
-              },
-              {
-                title: "Analytics",
-                text: "Examine gross merchandise value and platform metrics.",
-                icon: (
-                  <>
-                    <line x1="18" y1="20" x2="18" y2="10" />
-                    <line x1="12" y1="20" x2="12" y2="4" />
-                    <line x1="6" y1="20" x2="6" y2="14" />
-                  </>
-                ),
-              },
-            ].map((card) => (
-              <div
-                key={card.title}
-                className="flex flex-col rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]"
-              >
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DFF4FF] text-[#54AEE8]">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {card.icon}
-                  </svg>
-                </div>
-
-                <h3 className="mb-2 text-xl font-bold text-[#24324A]">
-                  {card.title}
-                </h3>
-                <p className="mb-6 flex-grow text-sm text-[#6F829A]">
-                  {card.text}
-                </p>
-
-                <button
-                  className="w-full cursor-not-allowed rounded-full bg-[#F4F7FB] py-3 font-bold text-[#7E91A8] opacity-90"
-                  title="Coming Soon"
-                >
-                  Coming Soon
-                </button>
+          <div className="rounded-[28px] border border-white/70 bg-white/90 p-8 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-2xl font-bold text-[#24324A]">
+                Pending Product Questions
+              </h2>
+              <div className="rounded-full bg-[#F8FBFF] px-4 py-2 text-sm font-semibold text-[#6F829A]">
+                {pendingQuestions.length} pending
               </div>
-            ))}
+            </div>
+
+            {pendingQuestions.length === 0 ? (
+              <p className="text-[#6F829A]">No pending product questions right now.</p>
+            ) : (
+              <div className="space-y-5">
+                {pendingQuestions.map((question) => (
+                  <div
+                    key={question.id}
+                    className="rounded-[24px] border border-[#E8EDF5] bg-[#F8FBFF] p-5"
+                  >
+                    <p className="text-sm font-semibold uppercase tracking-[0.15em] text-[#8CA0B8]">
+                      {question.productTitle || "Product"}
+                    </p>
+                    <p className="mt-2 font-bold text-[#24324A]">
+                      {question.askedByEmail || "Customer"}
+                    </p>
+                    <p className="mt-2 text-[#5F728B]">
+                      {question.questionText || ""}
+                    </p>
+
+                    <textarea
+                      value={replyInputs[question.id] || ""}
+                      onChange={(e) =>
+                        setReplyInputs((prev) => ({
+                          ...prev,
+                          [question.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Write an answer..."
+                      rows={3}
+                      className="mt-4 w-full rounded-2xl border border-[#E7EAF0] px-4 py-4 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                    />
+
+                    <button
+                      onClick={() => handleAnswerQuestion(question.id)}
+                      className="mt-4 rounded-full bg-[#24324A] px-6 py-3 font-bold text-white hover:opacity-95"
+                    >
+                      Submit Answer
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

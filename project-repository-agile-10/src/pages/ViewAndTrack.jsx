@@ -61,12 +61,32 @@ function ViewAndTrack() {
     }
   }
 
-  const getQty = (p) =>
-    p.variations?.colors?.reduce((sum, c) => sum + (c.stock || 0), 0) || 0;
+  function getQty(product) {
+    if (Array.isArray(product.variations) && product.variations.length > 0) {
+      return product.variations.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    if (
+      Array.isArray(product.variations?.colors) &&
+      product.variations.colors.length > 0
+    ) {
+      return product.variations.colors.reduce(
+        (sum, color) => sum + Number(color.stock || 0),
+        0
+      );
+    }
+
+    return 0;
+  }
 
   const sortedProducts = [...products].sort((a, b) => {
-    if (sortOrder === "priceAsc") return Number(a.price) - Number(b.price);
-    if (sortOrder === "priceDesc") return Number(b.price) - Number(a.price);
+    if (sortOrder === "priceAsc")
+      return Number(a.price || 0) - Number(b.price || 0);
+    if (sortOrder === "priceDesc")
+      return Number(b.price || 0) - Number(a.price || 0);
     if (sortOrder === "qtyAsc") return getQty(a) - getQty(b);
     if (sortOrder === "qtyDesc") return getQty(b) - getQty(a);
     return 0;
@@ -146,11 +166,11 @@ function ViewAndTrack() {
                     </p>
 
                     <p className="mb-3 text-lg font-bold text-[#24324A]">
-                      ${Number(p.price).toFixed(2)}
+                      ${Number(p.price || 0).toFixed(2)}
                     </p>
 
                     <div
-                      className={`mb-3 rounded-2xl p-3 ${
+                      className={`mb-4 rounded-2xl p-3 ${
                         isLow ? "bg-[#FFF6F9]" : "bg-[#F8FBFF]"
                       }`}
                     >
@@ -162,27 +182,56 @@ function ViewAndTrack() {
                         Stock: {totalQty} {isLow && "(Low)"}
                       </p>
 
-                      {p.variations?.colors?.map((c, idx) => (
-                        <div
-                          key={idx}
-                          className="mb-1 flex justify-between text-sm text-[#6F829A]"
-                        >
-                          <span>{c.color}</span>
-                          <span className="font-semibold text-[#24324A]">
-                            {c.stock}
-                          </span>
+                      {Array.isArray(p.variations) && p.variations.length > 0 ? (
+                        p.variations.map((variation, idx) => (
+                          <div
+                            key={idx}
+                            className="mb-1 flex justify-between text-sm text-[#6F829A]"
+                          >
+                            <span>
+                              {variation.color || "No color"}
+                              {variation.size ? ` / ${variation.size}` : ""}
+                            </span>
+                            <span className="font-semibold text-[#24324A]">
+                              {Number(variation.stock || 0)}
+                            </span>
+                          </div>
+                        ))
+                      ) : Array.isArray(p.variations?.colors) &&
+                        p.variations.colors.length > 0 ? (
+                        p.variations.colors.map((color, idx) => (
+                          <div
+                            key={idx}
+                            className="mb-1 flex justify-between text-sm text-[#6F829A]"
+                          >
+                            <span>{color.color || "No color"}</span>
+                            <span className="font-semibold text-[#24324A]">
+                              {Number(color.stock || 0)}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-sm text-[#6F829A]">
+                          No variations saved
                         </div>
-                      ))}
+                      )}
                     </div>
 
-                    <div className="flex-grow" />
+                    <div className="mt-auto grid gap-3">
+                      <button
+                        onClick={() => navigate(`/sell/edit-product/${p.id}`)}
+                        className="w-full rounded-full bg-[#7CC8F8] p-3 font-bold text-white transition-all hover:bg-[#67bced]"
+                      >
+                        Edit Product
+                      </button>
 
-                    <button
-                      onClick={() => handleDelete(p.id)}
-                      className="mt-2 w-full rounded-full border border-[#F4CCD8] bg-[#FFF6F9] p-3 font-bold text-[#D85E83] transition-all hover:bg-[#FDECF3]"
-                    >
-                      Delete Product
-                    </button>
+                      <button
+                        onClick={() => handleDelete(p.id)}
+                        className="w-full rounded-full border border-[#F4CCD8] bg-[#FFF6F9] p-3 font-bold text-[#D85E83] transition-all hover:bg-[#FDECF3]"
+                      >
+                        Delete Product
+                      </button>
+                    </div>
                   </div>
                 );
               })}

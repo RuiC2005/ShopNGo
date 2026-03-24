@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, onSnapshot } from "firebase/firestore";
+import { useNavigate } from "react-router-dom";
 import { db } from "../firebase";
-import { FaTruck, FaShieldAlt, FaUndo, FaHeadset } from "react-icons/fa";
+import { FaTruck, FaShieldAlt, FaUndo, FaHeadset, FaStar } from "react-icons/fa";
 import { useCart } from "../contexts/CartContext";
 
 function BestDeals({
@@ -15,7 +16,9 @@ function BestDeals({
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [quantities, setQuantities] = useState({});
+  const [reviewStats, setReviewStats] = useState({});
   const { addToCart } = useCart();
+  const navigate = useNavigate();
 
   const updateQuantity = (productId, newQuantity) => {
     if (newQuantity < 1) return;
@@ -40,9 +43,9 @@ function BestDeals({
       try {
         const snapshot = await getDocs(collection(db, "products"));
 
-        const fetched = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
+        const fetched = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
         }));
 
         setProducts(fetched);
@@ -56,14 +59,44 @@ function BestDeals({
     fetchProducts();
   }, []);
 
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, "reviews"), (snapshot) => {
+      const grouped = {};
+
+      snapshot.forEach((docSnap) => {
+        const review = docSnap.data();
+        const productId = review.productId;
+        const rating = Number(review.rating || 0);
+
+        if (!grouped[productId]) {
+          grouped[productId] = {
+            total: 0,
+            count: 0,
+            average: 0,
+          };
+        }
+
+        grouped[productId].total += rating;
+        grouped[productId].count += 1;
+        grouped[productId].average =
+          grouped[productId].total / grouped[productId].count;
+      });
+
+      setReviewStats(grouped);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
 
     if (selectedCategory && selectedCategory !== "All") {
-      filtered = filtered.filter((p) => {
-        const category = p.category || "";
-        return category.toLowerCase().includes(selectedCategory.toLowerCase());
-      });
+      filtered = filtered.filter((p) =>
+        (p.category || "")
+          .toLowerCase()
+          .includes(selectedCategory.toLowerCase())
+      );
     }
 
     if (searchTerm?.trim()) {
@@ -84,6 +117,9 @@ function BestDeals({
 
     if (inStockOnly) {
       filtered = filtered.filter((p) => {
+        if (Array.isArray(p.variations?.colors) && p.variations.colors.length > 0) {
+          return p.variations.colors.some((v) => Number(v.stock || 0) > 0);
+        }
         if (Array.isArray(p.variations) && p.variations.length > 0) {
           return p.variations.some((v) => Number(v.stock || 0) > 0);
         }
@@ -202,73 +238,118 @@ function BestDeals({
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
-            {filteredProducts.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-col rounded-[28px] border border-white/70 bg-white p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)] transition-all hover:-translate-y-1 hover:shadow-[0_22px_46px_rgba(36,50,74,0.12)]"
-              >
-                <div className="mb-4 flex h-[220px] items-center justify-center rounded-[22px] bg-gradient-to-br from-[#F9FCFF] to-[#FFF7FA] p-4">
-                  {p.images?.[0] ? (
-                    <img
-                      src={p.images[0]}
-                      alt={p.title}
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <div className="text-sm font-semibold text-[#A3B3C3]">No image available</div>
-                  )}
-                </div>
+            {filteredProducts.map((p) => {
+              const stats = reviewStats[p.id];
+              const avg = stats?.average || 0;
 
-                <div className="mb-2">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.15em] text-[#8CA0B8]">
-                    {p.category || "Featured"}
-                  </p>
-                  <h3 className="m-0 text-lg font-extrabold text-[#24324A]">{p.title}</h3>
-                </div>
+              return (
+                <div
+                  key={p.id}
+                  className="relative flex flex-col rounded-[28px] border border-white/70 bg-white p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)] transition-all hover:-translate-y-1 hover:shadow-[0_22px_46px_rgba(36,50,74,0.12)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/product/${p.id}`)}
+                    className="absolute inset-0 z-0 rounded-[28px]"
+                    aria-label={`Open ${p.title}`}
+                  />
 
-                <p className="mb-4 text-sm leading-6 text-[#7E91A8] line-clamp-2">
-                  {p.description}
-                </p>
+                  <div className="relative z-10">
+                    <div className="absolute right-0 top-0 flex items-center gap-1 rounded-full bg-white px-3 py-1.5 shadow-sm">
+                      <FaStar className="text-[#F5B940]" />
+                      <span className="text-sm font-bold text-[#24324A]">
+                        {stats ? avg.toFixed(1) : "0.0"}
+                      </span>
+                    </div>
 
-                <div className="mt-auto">
-                  <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
-                    ${p.price ?? "N/A"}
-                  </p>
+                    <div className="mb-4 flex h-[220px] items-center justify-center rounded-[22px] bg-gradient-to-br from-[#F9FCFF] to-[#FFF7FA] p-4">
+                      {p.images?.[0] ? (
+                        <img
+                          src={p.images[0]}
+                          alt={p.title}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <div className="text-sm font-semibold text-[#A3B3C3]">No image available</div>
+                      )}
+                    </div>
 
-                  <div className="mb-4 flex items-center justify-between rounded-2xl bg-[#F8FBFF] px-3 py-2">
-                    <span className="text-sm font-semibold text-[#6F829A]">Qty</span>
+                    <div className="mb-2">
+                      <p className="mb-1 text-xs font-semibold uppercase tracking-[0.15em] text-[#8CA0B8]">
+                        {p.category || "Featured"}
+                      </p>
+                      <h3 className="m-0 text-lg font-extrabold text-[#24324A]">{p.title}</h3>
+                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) - 1)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#24324A] shadow-sm transition-colors hover:bg-[#FDECF3]"
-                        disabled={(quantities[p.id] || 1) <= 1}
+                    <p className="mb-2 text-sm text-[#8CA0B8]">
+                      {stats?.count ? `${stats.count} review${stats.count === 1 ? "" : "s"}` : "No reviews yet"}
+                    </p>
+
+                    <p className="mb-4 text-sm leading-6 text-[#7E91A8] line-clamp-2">
+                      {p.description}
+                    </p>
+
+                    <div className="mt-auto">
+                      <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
+                        ${p.price ?? "N/A"}
+                      </p>
+
+                      <div
+                        className="mb-4 flex items-center justify-between rounded-2xl bg-[#F8FBFF] px-3 py-2"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        -
+                        <span className="text-sm font-semibold text-[#6F829A]">Qty</span>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) - 1)}
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#24324A] shadow-sm transition-colors hover:bg-[#FDECF3]"
+                            disabled={(quantities[p.id] || 1) <= 1}
+                          >
+                            -
+                          </button>
+
+                          <span className="w-8 text-center font-bold text-[#24324A]">
+                            {quantities[p.id] || 1}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) + 1)}
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#24324A] shadow-sm transition-colors hover:bg-[#DFF4FF]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(p);
+                        }}
+                        className="w-full rounded-full bg-[#7CC8F8] py-3 font-bold text-white transition-all hover:bg-[#67bced]"
+                      >
+                        Add to Cart
                       </button>
 
-                      <span className="w-8 text-center font-bold text-[#24324A]">
-                        {quantities[p.id] || 1}
-                      </span>
-
                       <button
-                        onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) + 1)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#24324A] shadow-sm transition-colors hover:bg-[#DFF4FF]"
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/product/${p.id}`);
+                        }}
+                        className="mt-3 w-full rounded-full border border-[#E7ECF3] bg-white py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
                       >
-                        +
+                        View Product
                       </button>
                     </div>
                   </div>
-
-                  <button
-                    onClick={() => handleAddToCart(p)}
-                    className="w-full rounded-full bg-[#7CC8F8] py-3 font-bold text-white transition-all hover:bg-[#67bced]"
-                  >
-                    Add to Cart
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
