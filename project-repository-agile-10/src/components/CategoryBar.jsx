@@ -1,30 +1,33 @@
-
 function CategoryBar({ selectedCategory, setSelectedCategory }) {
   const categories = [
+    "All",
     "Electronics",
     "Computers",
     "Mobile Phones",
     "Cameras",
     "Gaming",
     "Audio",
-    "Clothing"
+    "Clothing",
   ];
 
   return (
-    <div className="flex justify-start px-8 py-3 bg-white border-b border-gray-200 w-full overflow-x-auto gap-8">
-      {categories.map((category, index) => (
-        <button
-          key={index}
-          type="button"
-          className={`bg-transparent border-none text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap outline-none ${selectedCategory === category
-              ? "text-blue-600 font-bold"
-              : "text-gray-800 hover:text-blue-600"
+    <div className="w-full border-b border-white/60 bg-transparent px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-[1280px] gap-3 overflow-x-auto">
+        {categories.map((category, index) => (
+          <button
+            key={index}
+            type="button"
+            className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${
+              selectedCategory === category
+                ? "bg-[#24324A] text-white shadow-[0_10px_24px_rgba(36,50,74,0.18)]"
+                : "bg-white text-[#5F728B] border border-white/70 hover:bg-[#FDECF3] hover:text-[#24324A]"
             }`}
-          onClick={() => setSelectedCategory(category)}
-        >
-          {category}
-        </button>
-      ))}
+            onClick={() => setSelectedCategory(category)}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

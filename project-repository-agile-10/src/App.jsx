@@ -9,49 +9,71 @@ import UserToSellerForm from "./pages/UserToSellerForm";
 import ViewAndTrack from "./pages/ViewAndTrack";
 import SearchResults from "./pages/SearchResults";
 import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 import CheckoutSuccessPage from "./pages/CheckoutSuccessPage";
 import OrderHistoryPage from "./pages/OrderHistoryPage";
+import UserAccount from "./pages/UserAccount";
 import ProtectedRoute from "./components/ProtectedRoute";
-
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/ShopNGo/home" element={<LandingPage />} />
+
       <Route path="/account" element={<UserPage />} />
       <Route path="/register" element={<RegisterUser />} />
-      <Route path="/admin" element={
-        <ProtectedRoute allowedRoles={["admin"]}>
-          <AdminPage />
-        </ProtectedRoute>
-      } />
+      <Route path="/user-account" element={<UserAccount />} />
 
-      {/* Seller Pages/Routes */}
-      <Route path="/become-seller" element={
-        <ProtectedRoute allowedRoles={["buyer"]}>
-          <UserToSellerForm />
-        </ProtectedRoute>
-      } />
-      <Route path="/sell/product-creation" element={
-        <ProtectedRoute allowedRoles={["seller"]}>
-          <ProductCreation />
-        </ProtectedRoute>
-      } />
-      <Route path="/sell" element={
-        <ProtectedRoute allowedRoles={["seller"]}>
-          <SellerPage />
-        </ProtectedRoute>
-      } />
-      <Route path="/sell/view-products" element={
-        <ProtectedRoute allowedRoles={["seller"]}>
-          <ViewAndTrack />
-        </ProtectedRoute>
-      } />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <AdminPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/become-seller"
+        element={
+          <ProtectedRoute allowedRoles={["buyer"]}>
+            <UserToSellerForm />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/sell"
+        element={
+          <ProtectedRoute allowedRoles={["seller"]}>
+            <SellerPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/sell/product-creation"
+        element={
+          <ProtectedRoute allowedRoles={["seller"]}>
+            <ProductCreation />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/sell/view-products"
+        element={
+          <ProtectedRoute allowedRoles={["seller"]}>
+            <ViewAndTrack />
+          </ProtectedRoute>
+        }
+      />
+
       <Route path="/search" element={<SearchResults />} />
       <Route path="/cart" element={<CartPage />} />
-      {/*<Route path="/checkout" element={<CheckoutPage />} /> */}
-      <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/checkout-success" element={<CheckoutSuccessPage />} />
       <Route path="/orders" element={<OrderHistoryPage />} />
     </Routes>
   );

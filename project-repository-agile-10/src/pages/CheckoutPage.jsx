@@ -1,27 +1,29 @@
-import { useState } from 'react';
-import { useCart } from '../contexts/CartContext';
-import { Link, useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { db } from '../firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { useState } from "react";
+import { useCart } from "../contexts/CartContext";
+import { Link, useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import { db } from "../firebase";
+import { collection, addDoc } from "firebase/firestore";
 
 function CheckoutPage() {
   const { cartItems, getTotalPrice, clearCart } = useCart();
   const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    address: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    cardNumber: '',
-    expirationDate: '',
-    cvv: '',
-    cardName: ''
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    address: "",
+    city: "",
+    state: "",
+    zipCode: "",
+    cardNumber: "",
+    expirationDate: "",
+    cvv: "",
+    cardName: "",
   });
+
   const [isProcessing, setIsProcessing] = useState(false);
 
   const totalPrice = getTotalPrice();
@@ -31,31 +33,37 @@ function CheckoutPage() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    
-    if (name === 'cardNumber') {
-      const numbersOnly = value.replace(/\D/g, '');
-      setFormData(prev => ({ ...prev, [name]: numbersOnly.slice(0, 16) }));
-      return;
-    }
-    
-    if (name === 'cvv') {
-      const numbersOnly = value.replace(/\D/g, '');
-      setFormData(prev => ({ ...prev, [name]: numbersOnly.slice(0, 3) }));
+
+    if (name === "cardNumber") {
+      const numbersOnly = value.replace(/\D/g, "").slice(0, 16);
+      const formatted = numbersOnly.replace(/(\d{4})(?=\d)/g, "$1 ");
+      setFormData((prev) => ({ ...prev, [name]: formatted }));
       return;
     }
 
-    if (name === 'expirationDate') {
-      let formatted = value.replace(/[^\d/]/g, '');
-      if (formatted.length === 2 && !formatted.includes('/')) {
-        formatted += '/';
+    if (name === "cvv") {
+      const numbersOnly = value.replace(/\D/g, "");
+      setFormData((prev) => ({ ...prev, [name]: numbersOnly.slice(0, 3) }));
+      return;
+    }
+
+    if (name === "expirationDate") {
+      let formatted = value.replace(/[^\d/]/g, "");
+
+      if (formatted.length === 2 && !formatted.includes("/")) {
+        formatted += "/";
       }
-      setFormData(prev => ({ ...prev, [name]: formatted.slice(0, 5) }));
+
+      setFormData((prev) => ({
+        ...prev,
+        [name]: formatted.slice(0, 5),
+      }));
       return;
     }
 
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -63,13 +71,18 @@ function CheckoutPage() {
     e.preventDefault();
     setIsProcessing(true);
 
-    const expParts = formData.expirationDate.split('/');
-    if (expParts.length === 2 && expParts[0].length === 2 && expParts[1].length === 2) {
+    const expParts = formData.expirationDate.split("/");
+
+    if (
+      expParts.length === 2 &&
+      expParts[0].length === 2 &&
+      expParts[1].length === 2
+    ) {
       const month = parseInt(expParts[0], 10);
       const year = parseInt(expParts[1], 10);
-      
+
       const isValidMonth = month >= 1 && month <= 12;
-      const isFuture = (year > 26) || (year === 26 && month > 3);
+      const isFuture = year > 26 || (year === 26 && month > 3);
 
       if (!isValidMonth || !isFuture) {
         alert("Expiration date must be a valid future date (04/26 or later).");
@@ -92,22 +105,23 @@ function CheckoutPage() {
           address: formData.address,
           city: formData.city,
           state: formData.state,
-          zipCode: formData.zipCode
+          zipCode: formData.zipCode,
         },
-        items: cartItems.map(item => ({
+        items: cartItems.map((item) => ({
           id: item.id,
           title: item.title,
           price: item.price,
-          quantity: item.quantity
+          quantity: item.quantity,
+          images: item.images || [],
         })),
         totalAmount: finalTotal,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       };
 
       await addDoc(collection(db, "orders"), orderData);
 
       clearCart();
-      navigate('/checkout/success');
+      navigate("/checkout/success");
     } catch (error) {
       console.error("Error saving order:", error);
       alert("There was an error processing your order. Please try again.");
@@ -120,15 +134,23 @@ function CheckoutPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-[1280px] mx-auto px-8 py-16 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">No items to checkout</h1>
-          <p className="text-gray-600 mb-8">Your cart is empty. Add some items before checking out.</p>
-          <Link
-            to="/"
-            className="bg-[#2A75FF] text-white font-semibold py-3 px-6 rounded-xl hover:bg-blue-600 transition-colors"
-          >
-            Continue Shopping
-          </Link>
+        <div className="min-h-screen bg-[#FFF7FB]">
+          <div className="mx-auto max-w-[1280px] px-4 py-16 text-center sm:px-6 lg:px-8">
+            <div className="rounded-[28px] border border-white/70 bg-white/90 py-16 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+              <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-[#24324A]">
+                No items to checkout
+              </h1>
+              <p className="mb-8 text-[#6F829A]">
+                Your cart is empty. Add some items before checking out.
+              </p>
+              <Link
+                to="/"
+                className="inline-block rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
+              >
+                Continue Shopping
+              </Link>
+            </div>
+          </div>
         </div>
       </>
     );
@@ -137,214 +159,279 @@ function CheckoutPage() {
   return (
     <>
       <Navbar />
-      <div className="max-w-[1280px] mx-auto px-8 py-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Checkout</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Checkout Form */}
-          <div>
-            <form onSubmit={handleSubmit} className="space-y-8">
-              {/* Shipping Information */}
-              <div className="bg-white border border-gray-200 rounded-xl p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Shipping Information</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                    <input
-                      type="text"
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                    <input
-                      type="text"
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                    <input
-                      type="text"
-                      name="address"
-                      value={formData.address}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-                    <input
-                      type="text"
-                      name="city"
-                      value={formData.city}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
-                    <input
-                      type="text"
-                      name="state"
-                      value={formData.state}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">ZIP Code</label>
-                    <input
-                      type="text"
-                      name="zipCode"
-                      value={formData.zipCode}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Payment Information */}
-              <div className="bg-white border border-gray-200 rounded-xl p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Payment Information</h2>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Card Number</label>
-                    <input
-                      type="text"
-                      name="cardNumber"
-                      value={formData.cardNumber}
-                      onChange={handleInputChange}
-                      placeholder="1234 5678 9012 3456"
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Expiration Date</label>
-                      <input
-                        type="text"
-                        name="expirationDate"
-                        value={formData.expirationDate}
-                        onChange={handleInputChange}
-                        placeholder="MM/YY"
-                        required
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">CVV</label>
-                      <input
-                        type="text"
-                        name="cvv"
-                        value={formData.cvv}
-                        onChange={handleInputChange}
-                        placeholder="123"
-                        required
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name on Card</label>
-                    <input
-                      type="text"
-                      name="cardName"
-                      value={formData.cardName}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isProcessing}
-                className="w-full bg-[#2A75FF] text-white font-semibold py-3 px-6 rounded-xl hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isProcessing ? 'Processing...' : `Complete Order - $${finalTotal.toFixed(2)}`}
-              </button>
-            </form>
+      <div className="min-h-screen bg-[#FFF7FB]">
+        <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-8">
+            <h1 className="mb-2 text-4xl font-extrabold tracking-tight text-[#24324A]">
+              Checkout
+            </h1>
+            <p className="text-[#6F829A]">
+              Complete your order with shipping and payment details.
+            </p>
           </div>
 
-          {/* Order Summary */}
-          <div className="lg:sticky lg:top-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Order Summary</h2>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <div>
+              <form onSubmit={handleSubmit} className="space-y-8">
+                <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+                  <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
+                    Shipping Information
+                  </h2>
 
-              <div className="space-y-3 mb-6">
-                {cartItems.map((item) => (
-                  <div key={item.id} className="flex gap-3">
-                    <img
-                      src={item.images?.[0] || '/placeholder-image.jpg'}
-                      alt={item.title}
-                      className="w-12 h-12 object-contain bg-white rounded-lg"
-                    />
-                    <div className="flex-1">
-                      <h3 className="font-medium text-gray-900 text-sm">{item.title}</h3>
-                      <p className="text-gray-600 text-sm">Qty: {item.quantity}</p>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        First Name
+                      </label>
+                      <input
+                        type="text"
+                        name="firstName"
+                        value={formData.firstName}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
                     </div>
-                    <span className="font-semibold text-gray-900">
-                      ${(item.price * item.quantity).toFixed(2)}
-                    </span>
-                  </div>
-                ))}
-              </div>
 
-              <div className="border-t border-gray-200 pt-4 space-y-2">
-                <div className="flex justify-between text-gray-600">
-                  <span>Subtotal</span>
-                  <span>${totalPrice.toFixed(2)}</span>
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        Last Name
+                      </label>
+                      <input
+                        type="text"
+                        name="lastName"
+                        value={formData.lastName}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        Phone
+                      </label>
+                      <input
+                        type="tel"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        Address
+                      </label>
+                      <input
+                        type="text"
+                        name="address"
+                        value={formData.address}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        City
+                      </label>
+                      <input
+                        type="text"
+                        name="city"
+                        value={formData.city}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        State
+                      </label>
+                      <input
+                        type="text"
+                        name="state"
+                        value={formData.state}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        ZIP Code
+                      </label>
+                      <input
+                        type="text"
+                        name="zipCode"
+                        value={formData.zipCode}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between text-gray-600">
-                  <span>Shipping</span>
-                  <span>{shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}</span>
+
+                <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+                  <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
+                    Payment Information
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        Card Number
+                      </label>
+                      <input
+                        type="text"
+                        name="cardNumber"
+                        value={formData.cardNumber}
+                        onChange={handleInputChange}
+                        placeholder="1234 5678 9012 3456"
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                          Expiration Date
+                        </label>
+                        <input
+                          type="text"
+                          name="expirationDate"
+                          value={formData.expirationDate}
+                          onChange={handleInputChange}
+                          placeholder="MM/YY"
+                          required
+                          className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                          CVV
+                        </label>
+                        <input
+                          type="text"
+                          name="cvv"
+                          value={formData.cvv}
+                          onChange={handleInputChange}
+                          placeholder="123"
+                          required
+                          className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                        Name on Card
+                      </label>
+                      <input
+                        type="text"
+                        name="cardName"
+                        value={formData.cardName}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between text-gray-600">
-                  <span>Tax</span>
-                  <span>${tax.toFixed(2)}</span>
+
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  className="w-full rounded-full bg-[#7CC8F8] px-6 py-4 text-lg font-bold text-white transition-all hover:bg-[#67bced] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isProcessing
+                    ? "Processing..."
+                    : `Complete Order - $${finalTotal.toFixed(2)}`}
+                </button>
+              </form>
+            </div>
+
+            <div className="lg:sticky lg:top-4 lg:self-start">
+              <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+                <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
+                  Order Summary
+                </h2>
+
+                <div className="mb-6 space-y-4">
+                  {cartItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex gap-3 rounded-2xl bg-[#FFF9FC] p-3"
+                    >
+                      <img
+                        src={
+                          item.images?.[0] ||
+                          "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23f3f4f6%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2212%22%20fill%3D%22%239ca3af%22%3ENo%20Image%3C%2Ftext%3E%3C%2Fsvg%3E"
+                        }
+                        alt={item.title}
+                        className="h-14 w-14 rounded-xl bg-white object-contain p-1"
+                      />
+
+                      <div className="flex-1">
+                        <h3 className="text-sm font-semibold text-[#24324A]">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-[#6F829A]">
+                          Qty: {item.quantity}
+                        </p>
+                      </div>
+
+                      <span className="text-sm font-bold text-[#24324A]">
+                        ${(item.price * item.quantity).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <div className="border-t border-gray-200 pt-2 flex justify-between text-xl font-bold text-gray-900">
-                  <span>Total</span>
-                  <span>${finalTotal.toFixed(2)}</span>
+
+                <div className="space-y-3 border-t border-[#F1E7EC] pt-4">
+                  <div className="flex justify-between text-[#6F829A]">
+                    <span>Subtotal</span>
+                    <span>${totalPrice.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex justify-between text-[#6F829A]">
+                    <span>Shipping</span>
+                    <span>{shipping === 0 ? "Free" : `$${shipping.toFixed(2)}`}</span>
+                  </div>
+
+                  <div className="flex justify-between text-[#6F829A]">
+                    <span>Tax</span>
+                    <span>${tax.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex justify-between border-t border-[#F1E7EC] pt-3 text-xl font-bold text-[#24324A]">
+                    <span>Total</span>
+                    <span>${finalTotal.toFixed(2)}</span>
+                  </div>
                 </div>
               </div>
             </div>

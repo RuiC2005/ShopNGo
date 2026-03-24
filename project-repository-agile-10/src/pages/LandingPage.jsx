@@ -15,7 +15,7 @@ function LandingPage() {
   const [sortOption, setSortOption] = useState("default");
 
   return (
-    <>
+    <div className="min-h-screen bg-transparent">
       <Navbar
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
@@ -48,7 +48,7 @@ function LandingPage() {
         inStockOnly={inStockOnly}
         sortOption={sortOption}
       />
-    </>
+    </div>
   );
 }
 

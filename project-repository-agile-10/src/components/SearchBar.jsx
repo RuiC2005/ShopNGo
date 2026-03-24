@@ -8,29 +8,27 @@ function SearchBar() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-
     if (!query.trim()) return;
-
     navigate(`/search?q=${encodeURIComponent(query)}`);
   };
 
   return (
-    <form onSubmit={handleSearch} className="flex flex-1 relative max-w-[1180px]">
-      <div className="flex w-full items-center rounded-lg border border-gray-300 bg-gray-50 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-all">
+    <form onSubmit={handleSearch} className="flex flex-1 relative w-full">
+      <div className="flex w-full items-center overflow-hidden rounded-full border border-white/70 bg-white shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all focus-within:-translate-y-0.5 focus-within:shadow-[0_16px_36px_rgba(124,200,248,0.20)]">
         <input
-          className="w-full px-4 py-3 bg-transparent text-gray-900 focus:outline-none"
+          className="w-full bg-transparent px-5 py-4 text-[15px] text-[#24324A] placeholder:text-[#8CA0B8] focus:outline-none"
           type="text"
-          placeholder="Search for products..."
+          placeholder="Search products, brands, and categories..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        
+
         <button
           type="submit"
-          className="bg-[#2A75FF] text-white border-none py-3.5 px-6 cursor-pointer flex items-center justify-center transition-colors hover:bg-blue-700"
+          className="mr-1.5 flex h-12 w-12 items-center justify-center rounded-full border-none bg-[#7CC8F8] text-white transition-all hover:bg-[#67bced]"
           aria-label="Search"
         >
-          <FaSearch className="w-4 h-4" />
+          <FaSearch className="h-4 w-4" />
         </button>
       </div>
     </form>
