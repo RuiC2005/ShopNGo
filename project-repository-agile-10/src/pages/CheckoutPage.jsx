@@ -24,12 +24,31 @@ function CheckoutPage() {
     cardName: "",
   });
 
+  const [selectedShipping, setSelectedShipping] = useState("standard");
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const totalPrice = getTotalPrice();
-  const shipping = totalPrice >= 50 ? 0 : 9.99;
-  const tax = totalPrice * 0.08;
-  const finalTotal = totalPrice + shipping + tax;
+  const shippingOptions = {
+    standard: {
+      label: "Standard Shipping",
+      price: 5.99,
+      description: "Delivers in 5–7 business days",
+    },
+    express: {
+      label: "Express Shipping",
+      price: 12.99,
+      description: "Delivers in 2–3 business days",
+    },
+    overnight: {
+      label: "Overnight Shipping",
+      price: 24.99,
+      description: "Next business day delivery",
+    },
+  };
+
+  const subtotal = getTotalPrice();
+  const shipping = shippingOptions[selectedShipping].price;
+  const tax = subtotal * 0.08;
+  const finalTotal = subtotal + shipping + tax;
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -49,7 +68,6 @@ function CheckoutPage() {
 
     if (name === "expirationDate") {
       let formatted = value.replace(/[^\d/]/g, "");
-
       if (formatted.length === 2 && !formatted.includes("/")) {
         formatted += "/";
       }
@@ -114,6 +132,15 @@ function CheckoutPage() {
           quantity: item.quantity,
           images: item.images || [],
         })),
+        shippingOption: {
+          type: selectedShipping,
+          label: shippingOptions[selectedShipping].label,
+          description: shippingOptions[selectedShipping].description,
+          price: shippingOptions[selectedShipping].price,
+        },
+        subtotal,
+        shippingAmount: shipping,
+        taxAmount: tax,
         totalAmount: finalTotal,
         createdAt: new Date().toISOString(),
       };
@@ -121,7 +148,7 @@ function CheckoutPage() {
       await addDoc(collection(db, "orders"), orderData);
 
       clearCart();
-      navigate("/checkout/success");
+      navigate("/checkout-success");
     } catch (error) {
       console.error("Error saving order:", error);
       alert("There was an error processing your order. Please try again.");
@@ -167,7 +194,7 @@ function CheckoutPage() {
               Checkout
             </h1>
             <p className="text-[#6F829A]">
-              Complete your order with shipping and payment details.
+              Enter your shipping, delivery, and payment information.
             </p>
           </div>
 
@@ -296,6 +323,51 @@ function CheckoutPage() {
 
                 <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
                   <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
+                    Shipping Options
+                  </h2>
+
+                  <div className="space-y-4">
+                    {Object.entries(shippingOptions).map(([key, option]) => (
+                      <label
+                        key={key}
+                        className={`flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all ${
+                          selectedShipping === key
+                            ? "border-[#7CC8F8] bg-[#F8FCFF]"
+                            : "border-[#E7EAF0] bg-white hover:bg-[#FFF9FC]"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="shippingOption"
+                          value={key}
+                          checked={selectedShipping === key}
+                          onChange={(e) => setSelectedShipping(e.target.value)}
+                          className="mt-1"
+                        />
+
+                        <div className="flex-1">
+                          <div className="flex items-start justify-between gap-4">
+                            <div>
+                              <p className="font-bold text-[#24324A]">
+                                {option.label}
+                              </p>
+                              <p className="text-sm text-[#6F829A]">
+                                {option.description}
+                              </p>
+                            </div>
+
+                            <p className="font-bold text-[#24324A]">
+                              ${option.price.toFixed(2)}
+                            </p>
+                          </div>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+                  <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
                     Payment Information
                   </h2>
 
@@ -415,12 +487,12 @@ function CheckoutPage() {
                 <div className="space-y-3 border-t border-[#F1E7EC] pt-4">
                   <div className="flex justify-between text-[#6F829A]">
                     <span>Subtotal</span>
-                    <span>${totalPrice.toFixed(2)}</span>
+                    <span>${subtotal.toFixed(2)}</span>
                   </div>
 
                   <div className="flex justify-between text-[#6F829A]">
-                    <span>Shipping</span>
-                    <span>{shipping === 0 ? "Free" : `$${shipping.toFixed(2)}`}</span>
+                    <span>{shippingOptions[selectedShipping].label}</span>
+                    <span>${shipping.toFixed(2)}</span>
                   </div>
 
                   <div className="flex justify-between text-[#6F829A]">
@@ -433,6 +505,13 @@ function CheckoutPage() {
                     <span>${finalTotal.toFixed(2)}</span>
                   </div>
                 </div>
+
+                <Link
+                  to="/cart"
+                  className="mt-6 block text-center font-medium text-[#E16A8C] hover:underline"
+                >
+                  Back to Cart
+                </Link>
               </div>
             </div>
           </div>

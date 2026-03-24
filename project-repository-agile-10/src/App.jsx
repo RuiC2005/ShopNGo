@@ -10,8 +10,11 @@ import UserToSellerForm from "./pages/UserToSellerForm";
 import ViewAndTrack from "./pages/ViewAndTrack";
 import SearchResults from "./pages/SearchResults";
 import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 import CheckoutSuccessPage from "./pages/CheckoutSuccessPage";
 import OrderHistoryPage from "./pages/OrderHistoryPage";
+import UserAccount from "./pages/UserAccount";
+import ProductDetailPage from "./pages/ProductDetailPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -19,8 +22,10 @@ function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/ShopNGo/home" element={<LandingPage />} />
+
       <Route path="/account" element={<UserPage />} />
       <Route path="/register" element={<RegisterUser />} />
+      <Route path="/user-account" element={<UserAccount />} />
 
       <Route
         path="/admin"
@@ -36,6 +41,15 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["buyer"]}>
             <UserToSellerForm />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/sell"
+        element={
+          <ProtectedRoute allowedRoles={["seller"]}>
+            <SellerPage />
           </ProtectedRoute>
         }
       />
@@ -59,15 +73,6 @@ function App() {
       />
 
       <Route
-        path="/sell"
-        element={
-          <ProtectedRoute allowedRoles={["seller"]}>
-            <SellerPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
         path="/sell/view-products"
         element={
           <ProtectedRoute allowedRoles={["seller"]}>
@@ -76,9 +81,11 @@ function App() {
         }
       />
 
+      <Route path="/product/:productId" element={<ProductDetailPage />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/cart" element={<CartPage />} />
-      <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/checkout-success" element={<CheckoutSuccessPage />} />
       <Route path="/orders" element={<OrderHistoryPage />} />
     </Routes>
   );
