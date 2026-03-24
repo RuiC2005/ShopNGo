@@ -1,19 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import Navbar from "../components/Navbar";
 import { useCart } from "../contexts/CartContext";
 import { FaStar } from "react-icons/fa";
+import ProductBrowserControls from "../components/ProductBrowserControls";
 
 function SearchResults() {
-  const [results, setResults] = useState([]);
-  const [sortOrder, setSortOrder] = useState("relevance");
+  const [products, setProducts] = useState([]);
   const [reviewStats, setReviewStats] = useState({});
+  const [sortOption, setSortOption] = useState("relevance");
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedColor, setSelectedColor] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(1000);
+  const [minRating, setMinRating] = useState(0);
+  const [inStockOnly, setInStockOnly] = useState(false);
+
   const { addToCart } = useCart();
   const navigate = useNavigate();
 
-  const queryText = new URLSearchParams(useLocation().search).get("q") || "";
+  const query = new URLSearchParams(useLocation().search).get("q") || "";
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
@@ -23,32 +32,16 @@ function SearchResults() {
     const searchProducts = async () => {
       const snapshot = await getDocs(collection(db, "products"));
 
-      const products = snapshot.docs.map((docSnap) => ({
+      const fetched = snapshot.docs.map((docSnap) => ({
         id: docSnap.id,
         ...docSnap.data(),
       }));
 
-      const filtered = products.filter(
-        (p) =>
-          p.title?.toLowerCase().includes(queryText.toLowerCase()) ||
-          p.description?.toLowerCase().includes(queryText.toLowerCase()) ||
-          p.brand?.toLowerCase().includes(queryText.toLowerCase()) ||
-          p.category?.toLowerCase().includes(queryText.toLowerCase())
-      );
-
-      let sorted = [...filtered];
-
-      if (sortOrder === "priceAsc") {
-        sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-      } else if (sortOrder === "priceDesc") {
-        sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
-      }
-
-      setResults(sorted);
+      setProducts(fetched);
     };
 
     searchProducts();
-  }, [queryText, sortOrder]);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, "reviews"), (snapshot) => {
@@ -79,72 +72,179 @@ function SearchResults() {
     return () => unsubscribe();
   }, []);
 
+  const getProductColors = (product) => {
+    if (product.color) return [String(product.color).toLowerCase()];
+
+    if (Array.isArray(product.variations) && product.variations.length > 0) {
+      return product.variations
+        .map((variation) => String(variation.color || "").toLowerCase())
+        .filter(Boolean);
+    }
+
+    if (
+      Array.isArray(product.variations?.colors) &&
+      product.variations.colors.length > 0
+    ) {
+      return product.variations.colors
+        .map((variation) => String(variation.color || "").toLowerCase())
+        .filter(Boolean);
+    }
+
+    return [];
+  };
+
+  const getStockCount = (product) => {
+    if (Array.isArray(product.variations) && product.variations.length > 0) {
+      return product.variations.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    if (
+      Array.isArray(product.variations?.colors) &&
+      product.variations.colors.length > 0
+    ) {
+      return product.variations.colors.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    return typeof product.stock === "number" ? product.stock : 0;
+  };
+
+  const filteredResults = useMemo(() => {
+    let filtered = products.filter(
+      (product) =>
+        product.title?.toLowerCase().includes(query.toLowerCase()) ||
+        product.description?.toLowerCase().includes(query.toLowerCase()) ||
+        product.brand?.toLowerCase().includes(query.toLowerCase()) ||
+        product.category?.toLowerCase().includes(query.toLowerCase())
+    );
+
+    if (selectedCategory && selectedCategory !== "All") {
+      filtered = filtered.filter((product) =>
+        String(product.category || "")
+          .toLowerCase()
+          .includes(selectedCategory.toLowerCase())
+      );
+    }
+
+    filtered = filtered.filter((product) => {
+      const price = Number(product.price || 0);
+      return price >= Number(minPrice || 0) && price <= Number(maxPrice || 1000);
+    });
+
+    if (selectedColor && selectedColor !== "All") {
+      filtered = filtered.filter((product) =>
+        getProductColors(product).includes(selectedColor.toLowerCase())
+      );
+    }
+
+    if (minRating > 0) {
+      filtered = filtered.filter((product) => {
+        const average = reviewStats[product.id]?.average || 0;
+        return average >= minRating;
+      });
+    }
+
+    if (inStockOnly) {
+      filtered = filtered.filter((product) => getStockCount(product) > 0);
+    }
+
+    if (sortOption === "priceAsc") {
+      filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (sortOption === "priceDesc") {
+      filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    } else if (sortOption === "ratingDesc") {
+      filtered.sort(
+        (a, b) =>
+          (reviewStats[b.id]?.average || 0) - (reviewStats[a.id]?.average || 0)
+      );
+    }
+
+    return filtered;
+  }, [
+    products,
+    query,
+    selectedCategory,
+    selectedColor,
+    minPrice,
+    maxPrice,
+    minRating,
+    inStockOnly,
+    sortOption,
+    reviewStats,
+  ]);
+
   return (
     <>
       <Navbar />
 
       <div className="min-h-screen bg-[#FFF7FB]">
         <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[#8CA0B8]">
-                Search
-              </p>
-              <h2 className="m-0 text-3xl font-extrabold text-[#24324A]">
-                Results for "{queryText}"
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-[#6F829A]">Sort By:</span>
-              <select
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                className="rounded-full border border-[#E7EAF0] bg-white px-4 py-2.5 font-semibold text-[#24324A] focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
-              >
-                <option value="relevance">Relevance</option>
-                <option value="priceAsc">Price: Low to High</option>
-                <option value="priceDesc">Price: High to Low</option>
-              </select>
-            </div>
+          <div className="mb-6">
+            <h2 className="m-0 text-2xl font-bold text-[#24324A]">
+              Search Results for &quot;{query}&quot;
+            </h2>
           </div>
 
-          {results.length === 0 ? (
+          <ProductBrowserControls
+            sortOption={sortOption}
+            setSortOption={setSortOption}
+            showFilters={showFilters}
+            setShowFilters={setShowFilters}
+            minPrice={minPrice}
+            setMinPrice={setMinPrice}
+            maxPrice={maxPrice}
+            setMaxPrice={setMaxPrice}
+            selectedColor={selectedColor}
+            setSelectedColor={setSelectedColor}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            minRating={minRating}
+            setMinRating={setMinRating}
+            inStockOnly={inStockOnly}
+            setInStockOnly={setInStockOnly}
+          />
+
+          {filteredResults.length === 0 ? (
             <div className="rounded-[28px] border border-dashed border-[#E5D8E1] bg-white/90 p-16 text-center">
               <h3 className="mb-2 text-xl font-bold text-[#24324A]">
-                No products found
+                No products found matching your search.
               </h3>
               <p className="m-0 text-[#6F829A]">
-                Try different keywords or check your spelling.
+                Try using different keywords or filters.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6">
-              {results.map((p) => {
-                const stats = reviewStats[p.id];
-                const avg = stats?.average || 0;
+              {filteredResults.map((product) => {
+                const stats = reviewStats[product.id];
+                const average = stats?.average || 0;
 
                 return (
                   <div
-                    key={p.id}
-                    className="relative flex flex-col rounded-[28px] border border-white/70 bg-white/90 p-5 text-[#24324A] shadow-[0_16px_38px_rgba(36,50,74,0.07)]"
+                    key={product.id}
+                    className="relative rounded-[28px] border border-white/70 bg-white p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]"
                   >
                     <div className="absolute right-5 top-5 z-10 flex items-center gap-1 rounded-full bg-white px-3 py-1.5 shadow-sm">
                       <FaStar className="text-[#F5B940]" />
                       <span className="text-sm font-bold text-[#24324A]">
-                        {stats ? avg.toFixed(1) : "0.0"}
+                        {average.toFixed(1)}
                       </span>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => navigate(`/product/${p.id}`)}
-                      className="mb-4 flex h-[220px] items-center justify-center rounded-[22px] bg-gradient-to-br from-[#F9FCFF] to-[#FFF7FA] p-4"
+                      onClick={() => navigate(`/product/${product.id}`)}
+                      className="mb-4 flex h-[220px] w-full items-center justify-center rounded-[22px] bg-[#F8FBFF] p-4"
                     >
-                      {p.images?.[0] ? (
+                      {product.images?.[0] ? (
                         <img
-                          src={p.images[0]}
-                          alt={p.title}
+                          src={product.images[0]}
+                          alt={product.title}
                           className="h-full w-full object-contain"
                         />
                       ) : (
@@ -155,32 +255,30 @@ function SearchResults() {
                     </button>
 
                     <p className="mb-1 text-xs font-semibold uppercase tracking-[0.15em] text-[#8CA0B8]">
-                      {p.category || "Featured"}
+                      {product.category || "Featured"}
                     </p>
 
-                    <h3 className="mb-4 mt-0 text-lg font-bold text-[#24324A]">
-                      {p.title}
+                    <h3 className="mb-4 text-lg font-bold text-[#24324A]">
+                      {product.title}
                     </h3>
 
-                    <div className="mt-auto">
-                      <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
-                        ${Number(p.price || 0).toFixed(2)}
-                      </p>
+                    <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
+                      ${Number(product.price || 0).toFixed(2)}
+                    </p>
 
-                      <button
-                        onClick={() => handleAddToCart(p)}
-                        className="w-full rounded-full bg-[#7CC8F8] px-4 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
-                      >
-                        Add to Cart
-                      </button>
+                    <button
+                      onClick={() => handleAddToCart(product)}
+                      className="w-full rounded-full bg-[#7CC8F8] px-4 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
+                    >
+                      Add to Cart
+                    </button>
 
-                      <button
-                        onClick={() => navigate(`/product/${p.id}`)}
-                        className="mt-3 w-full rounded-full border border-[#E7ECF3] bg-white px-4 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
-                      >
-                        View Product
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => navigate(`/product/${product.id}`)}
+                      className="mt-3 w-full rounded-full border border-[#E7ECF3] bg-white px-4 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
+                    >
+                      View Product
+                    </button>
                   </div>
                 );
               })}

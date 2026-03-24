@@ -4,25 +4,29 @@ import CategoryBar from "../components/CategoryBar";
 import BestDeals from "../components/BestDeals";
 
 function LandingPage() {
-  const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
-
   const [selectedColor, setSelectedColor] = useState("All");
-  const [selectedSize, setSelectedSize] = useState("All");
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(1000);
   const [inStockOnly, setInStockOnly] = useState(false);
-  const [sortOption, setSortOption] = useState("default");
+  const [sortOption, setSortOption] = useState("relevance");
+  const [showFilters, setShowFilters] = useState(false);
+  const [minRating, setMinRating] = useState(0);
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <Navbar
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
+    <>
+      <Navbar />
+
+      <CategoryBar
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+      />
+
+      <BestDeals
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
         selectedColor={selectedColor}
         setSelectedColor={setSelectedColor}
-        selectedSize={selectedSize}
-        setSelectedSize={setSelectedSize}
         minPrice={minPrice}
         setMinPrice={setMinPrice}
         maxPrice={maxPrice}
@@ -31,24 +35,12 @@ function LandingPage() {
         setInStockOnly={setInStockOnly}
         sortOption={sortOption}
         setSortOption={setSortOption}
+        showFilters={showFilters}
+        setShowFilters={setShowFilters}
+        minRating={minRating}
+        setMinRating={setMinRating}
       />
-
-      <CategoryBar
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-      />
-
-      <BestDeals
-        searchTerm={searchTerm}
-        selectedCategory={selectedCategory}
-        selectedColor={selectedColor}
-        selectedSize={selectedSize}
-        minPrice={minPrice}
-        maxPrice={maxPrice}
-        inStockOnly={inStockOnly}
-        sortOption={sortOption}
-      />
-    </div>
+    </>
   );
 }
 
