@@ -3,18 +3,19 @@ ShopNGo
 CS 4381/5381 – Applied Agile Software Development
 Team 10 – Spring 2026
 
-ShopNGo is a multi-role e-commerce web application built using React and Firebase.
-The system supports Buyers, Sellers, and Admins with different privileges.
+ShopNGo is a modern, multi-role e-commerce web application built from the ground up using React, Vite, Tailwind CSS, and Firebase. The platform dynamically supports Buyers, Sellers, and Admins, providing each user type with customized dashboards, secure routing, and dedicated privileges.
 
-What This Project Includes
+---
 
-Landing page
-- User account system
-- Seller product creation page
-- View & track products page
-- Admin page
-- Role-based routing
-- Firebase Authentication and Firestore integration
+Features
+
+- Complete Shopping Experience: Browse products, search with advanced sorting filters, and manage a persistent shopping cart with immediate toast-notification feedback.
+- Secure Role-Based Routing: Real-time Firebase Authentication enforces strict access control across buyer, seller, and admin routes.
+- Unified Account Dashboard: A seamless account hub where Buyers can view their complete Order History, and approved Sellers gain access to the integrated Seller Center.
+- Seller Center: Authorized sellers can dynamically create products with variations (color, size, stock), upload images to Firebase Storage, and visually track their active inventory.
+- Admin Pipeline: A dedicated Admin portal for managing the platform, including reviewing and approving incoming "Become a Seller" requests to safely elevate user privileges.
+- Modern UI/UX: Completely styled with Tailwind CSS featuring a cohesive blue aesthetic, smooth hover transitions, glassmorphic elements, and mobile-responsive grid layouts.
+
 
 How to Run the Project
 
@@ -47,12 +48,12 @@ Create a .env file in the root folder:
 
 touch .env
 
-  VITE_FIREBASE_API_KEY=your_api_key
-  VITE_FIREBASE_AUTH_DOMAIN=your_auth_domain
-  VITE_FIREBASE_PROJECT_ID=your_project_id
-  VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-  VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-  VITE_FIREBASE_APP_ID=your_app_id
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_auth_domain
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
 
 You can get these values from the Firebase Console.
 
@@ -67,7 +68,7 @@ npm run dev
 
 Open your browser and go to:
 
-http://localhost:####
+http://localhost:
 
 If Something Breaks
 
@@ -83,3 +84,32 @@ Restart the dev server
 
 By Pressing Ctrl + C 
 Then Running: npm run dev
+
+
+
+Setting Up Tailwind CSS (For Developers)
+
+If you are setting this project up from scratch or need to reinstall Tailwind CSS, follow these steps:
+
+1. Install Tailwind and Peer Dependencies
+Run the following command in your project root to install Tailwind CSS and its dependencies:
+npm install -D tailwindcss postcss autoprefixer
+
+2. Generate Configuration Files
+Initialize the Tailwind and PostCSS config files:
+npx tailwindcss init -p
+
+3. Configure Template Paths
+Open tailwind.config.js and add the paths to all of your template files. This tells Tailwind where to look for class names:
+javascript
+@type {import('tailwindcss').Config} 
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+}
