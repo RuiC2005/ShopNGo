@@ -2,6 +2,7 @@ import { useState } from "react";
 import Navbar from "../components/Navbar";
 import CategoryBar from "../components/CategoryBar";
 import BestDeals from "../components/BestDeals";
+import Footer from "../components/Footer";
 
 function LandingPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -40,6 +41,8 @@ function LandingPage() {
         minRating={minRating}
         setMinRating={setMinRating}
       />
+
+      <Footer />
     </>
   );
 }

@@ -1,13 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "../contexts/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
-import { db } from "../firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { auth, db } from "../firebase";
+import {
+  collection,
+  addDoc,
+  onSnapshot,
+  orderBy,
+  query,
+  doc,
+  getDoc
+} from "firebase/firestore";
 
 function CheckoutPage() {
   const { cartItems, getTotalPrice, clearCart } = useCart();
   const navigate = useNavigate();
+  const user = auth.currentUser;
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -26,6 +35,15 @@ function CheckoutPage() {
 
   const [selectedShipping, setSelectedShipping] = useState("standard");
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const [savedPaymentMethods, setSavedPaymentMethods] = useState([]);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(null);
+  const [loadingPayments, setLoadingPayments] = useState(true);
+
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoError, setPromoError] = useState("");
+  const [discount, setDiscount] = useState(0);
 
   const shippingOptions = {
     standard: {
@@ -46,9 +64,40 @@ function CheckoutPage() {
   };
 
   const subtotal = getTotalPrice();
-  const shipping = shippingOptions[selectedShipping].price;
+
+  const shipping = subtotal >= 50 && selectedShipping === "standard" ? 0 : shippingOptions[selectedShipping].price;
+  
   const tax = subtotal * 0.08;
-  const finalTotal = subtotal + shipping + tax;
+  const finalTotal = Math.max(0, subtotal + shipping + tax - discount);
+
+  useEffect(() => {
+    if (!user) {
+      setLoadingPayments(false);
+      return;
+    }
+
+    const paymentMethodsRef = collection(db, "users", user.uid, "paymentMethods");
+    const q = query(paymentMethodsRef, orderBy("createdAt", "desc"));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const methods = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
+        }));
+
+        setSavedPaymentMethods(methods);
+        setLoadingPayments(false);
+      },
+      (error) => {
+        console.error("Error loading payment methods:", error);
+        setLoadingPayments(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -85,6 +134,54 @@ function CheckoutPage() {
     }));
   };
 
+  const handleSelectSavedMethod = (method) => {
+    setSelectedPaymentMethod(method);
+
+    setFormData((prev) => ({
+      ...prev,
+      cardNumber:
+        method.type === "card"
+          ? `•••• •••• •••• ${method.last4 || ""}`
+          : method.label || "",
+      expirationDate: method.expiry || "",
+      cardName: method.cardholderName || method.label || "",
+      cvv: "",
+    }));
+  };
+
+  const handleUseDifferentCard = () => {
+    setSelectedPaymentMethod(null);
+
+    setFormData((prev) => ({
+      ...prev,
+      cardNumber: "",
+      expirationDate: "",
+      cvv: "",
+      cardName: "",
+    }));
+  };
+
+  const getMethodTitle = (method) => {
+    if (method.type === "applepay") return "Apple Pay";
+    if (method.type === "giftcard") {
+      return `Gift Card •••• ${method.giftCardLast4 || ""}`;
+    }
+    return `${method.brand || "Card"} •••• ${method.last4 || ""}`;
+  };
+
+  const getMethodSubtitle = (method) => {
+    if (method.type === "applepay") return "Use Apple Pay at checkout";
+    if (method.type === "giftcard") return "Saved gift card";
+    return method.cardholderName || "Saved card";
+  };
+
+  const getMethodBadge = (method) => {
+    if (method.type === "applepay") return "Pay";
+    if ((method.brand || "").toLowerCase() === "visa") return "VISA";
+    if ((method.brand || "").toLowerCase() === "mastercard") return "MC";
+    return null;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsProcessing(true);
@@ -93,17 +190,20 @@ function CheckoutPage() {
 
     if (
       expParts.length === 2 &&
-      expParts[0].length === 2 &&
-      expParts[1].length === 2
+      expParts[0].length >= 2 &&
+      expParts[1].length >= 2
     ) {
       const month = parseInt(expParts[0], 10);
-      const year = parseInt(expParts[1], 10);
+      const yearValue =
+        expParts[1].length === 2
+          ? parseInt(expParts[1], 10)
+          : parseInt(expParts[1].slice(-2), 10);
 
       const isValidMonth = month >= 1 && month <= 12;
-      const isFuture = year > 26 || (year === 26 && month > 3);
+      const isFuture = yearValue > 26 || (yearValue === 26 && month > 3);
 
       if (!isValidMonth || !isFuture) {
-        alert("Expiration date must be a valid future date (04/26 or later).");
+        alert("Expiration date must be a valid future date.");
         setIsProcessing(false);
         return;
       }
@@ -125,6 +225,26 @@ function CheckoutPage() {
           state: formData.state,
           zipCode: formData.zipCode,
         },
+        paymentInfo: selectedPaymentMethod
+          ? {
+              savedPaymentMethodId: selectedPaymentMethod.id,
+              cardholderName: selectedPaymentMethod.cardholderName || "",
+              last4: selectedPaymentMethod.last4 || "",
+              brand:
+                selectedPaymentMethod.brand ||
+                selectedPaymentMethod.type ||
+                "Card",
+              expiry: selectedPaymentMethod.expiry || "",
+              type: selectedPaymentMethod.type || "card",
+              label: selectedPaymentMethod.label || "",
+            }
+          : {
+              cardholderName: formData.cardName,
+              last4: formData.cardNumber.replace(/\D/g, "").slice(-4),
+              brand: "Card",
+              expiry: formData.expirationDate,
+              type: "manual",
+            },
         items: cartItems.map((item) => ({
           id: item.id,
           title: item.title,
@@ -143,6 +263,9 @@ function CheckoutPage() {
         taxAmount: tax,
         totalAmount: finalTotal,
         createdAt: new Date().toISOString(),
+
+        promoCode: appliedPromo ? appliedPromo.code : "",
+        discountAmount: discount,
       };
 
       await addDoc(collection(db, "orders"), orderData);
@@ -156,6 +279,61 @@ function CheckoutPage() {
       setIsProcessing(false);
     }
   };
+
+  const handleApplyPromo = async () => {
+    const code = promoCode.trim().toUpperCase();
+  
+    if (!code) {
+      setPromoError("Please enter a promo code.");
+      return;
+    }
+  
+    try {
+      const promoRef = doc(db, "promoCodes", code);
+      const promoSnap = await getDoc(promoRef);
+  
+      if (!promoSnap.exists()) {
+        setPromoError("Invalid promo code.");
+        setAppliedPromo(null);
+        setDiscount(0);
+        return;
+      }
+  
+      const promo = promoSnap.data();
+  
+      if (!promo.active) {
+        setPromoError("Promo code is not active.");
+        return;
+      }
+  
+      if (subtotal < (promo.minimumSubtotal || 0)) {
+        setPromoError(`Minimum purchase is $${promo.minimumSubtotal}`);
+        return;
+      }
+  
+      let discountValue = 0;
+  
+      if (promo.type === "percent") {
+        discountValue = subtotal * (promo.value / 100);
+      } else if (promo.type === "fixed") {
+        discountValue = promo.value;
+      } else if (promo.type === "shipping") {
+        discountValue = shipping;
+      }
+
+      
+  
+      setAppliedPromo({ code, ...promo });
+      setDiscount(discountValue);
+      setPromoError("");
+  
+    } catch (err) {
+      console.error(err);
+      setPromoError("Error applying promo code.");
+    }
+  };
+
+
 
   if (cartItems.length === 0) {
     return (
@@ -200,7 +378,7 @@ function CheckoutPage() {
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <div>
-              <form onSubmit={handleSubmit} className="space-y-8">
+            <form id="checkout-form" onSubmit={handleSubmit} className="space-y-8">
                 <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
                   <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
                     Shipping Information
@@ -321,55 +499,122 @@ function CheckoutPage() {
                   </div>
                 </div>
 
-                <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
-                  <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
-                    Shipping Options
-                  </h2>
+                <div className="rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 className="text-xl font-bold text-[#24324A]">
+                      Saved payment methods
+                    </h2>
 
-                  <div className="space-y-4">
-                    {Object.entries(shippingOptions).map(([key, option]) => (
-                      <label
-                        key={key}
-                        className={`flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all ${
-                          selectedShipping === key
-                            ? "border-[#7CC8F8] bg-[#F8FCFF]"
-                            : "border-[#E7EAF0] bg-white hover:bg-[#FFF9FC]"
-                        }`}
+                    <button
+                      type="button"
+                      onClick={() => navigate("/payment")}
+                      className="text-sm font-medium text-[#E16A8C] hover:underline"
+                    >
+                      Manage
+                    </button>
+                  </div>
+
+                  {loadingPayments ? (
+                    <p className="text-[#6F829A]">Loading payment methods...</p>
+                  ) : savedPaymentMethods.length === 0 ? (
+                    <div className="space-y-3">
+                      <p className="text-[#6F829A]">
+                        No saved payment methods yet.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/payment")}
+                        className="rounded-full bg-[#7CC8F8] px-4 py-2 font-bold text-white transition-all hover:bg-[#67bced]"
                       >
-                        <input
-                          type="radio"
-                          name="shippingOption"
-                          value={key}
-                          checked={selectedShipping === key}
-                          onChange={(e) => setSelectedShipping(e.target.value)}
-                          className="mt-1"
-                        />
-
-                        <div className="flex-1">
-                          <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <p className="font-bold text-[#24324A]">
-                                {option.label}
-                              </p>
-                              <p className="text-sm text-[#6F829A]">
-                                {option.description}
-                              </p>
+                        Add Payment Method
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {savedPaymentMethods.slice(0, 3).map((method) => (
+                        <button
+                          key={method.id}
+                          type="button"
+                          onClick={() => handleSelectSavedMethod(method)}
+                          className={`w-full rounded-2xl border px-4 py-3 text-left transition-all ${
+                            selectedPaymentMethod?.id === method.id
+                              ? "border-[#7CC8F8] bg-[#F8FCFF]"
+                              : "border-[#E7ECF3] bg-white hover:bg-[#FFF9FC]"
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div
+                              className={`mt-1 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                                selectedPaymentMethod?.id === method.id
+                                  ? "border-[#2B7BE4]"
+                                  : "border-[#D6D6D6]"
+                              }`}
+                            >
+                              {selectedPaymentMethod?.id === method.id && (
+                                <div className="h-2.5 w-2.5 rounded-full bg-[#2B7BE4]" />
+                              )}
                             </div>
 
-                            <p className="font-bold text-[#24324A]">
-                              ${option.price.toFixed(2)}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-bold text-[#24324A]">
+                                  {getMethodTitle(method)}
+                                </p>
+
+                                {getMethodBadge(method) && (
+                                  <span className="rounded-md border border-[#E7ECF3] bg-white px-2 py-0.5 text-xs font-bold text-[#24324A]">
+                                    {getMethodBadge(method)}
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="mt-1 text-sm text-[#6F829A]">
+                                {getMethodSubtitle(method)}
+                              </p>
+
+                              {method.expiry && method.type === "card" && (
+                                <span className="mt-2 inline-block rounded-full bg-[#F8D7DA] px-3 py-1 text-xs font-bold text-[#5D0E12]">
+                                  Exp. {method.expiry}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
+                        </button>
+                      ))}
+
+                      {savedPaymentMethods.length > 3 && (
+                        <button
+                          type="button"
+                          onClick={() => navigate("/payment")}
+                          className="text-sm font-medium text-[#E16A8C] hover:underline"
+                        >
+                          View all payment methods
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
                   <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
                     Payment Information
                   </h2>
+
+                  {selectedPaymentMethod && (
+                    <div className="mb-4 rounded-2xl bg-[#FFF9FC] p-4">
+                      <p className="text-[#24324A]">
+                        Using saved method: {getMethodTitle(selectedPaymentMethod)}
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={handleUseDifferentCard}
+                        className="mt-3 rounded-full border border-[#D6336C] bg-[#FFE6EE] px-4 py-2 font-bold text-[#D6336C] transition-all hover:bg-[#D6336C] hover:text-white"
+                      >
+                        Use a Different Card
+                      </button>
+                    </div>
+                  )}
 
                   <div className="space-y-4">
                     <div>
@@ -383,7 +628,12 @@ function CheckoutPage() {
                         onChange={handleInputChange}
                         placeholder="1234 5678 9012 3456"
                         required
-                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                        readOnly={!!selectedPaymentMethod}
+                        className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
+                          selectedPaymentMethod
+                            ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
+                            : ""
+                        }`}
                       />
                     </div>
 
@@ -399,7 +649,12 @@ function CheckoutPage() {
                           onChange={handleInputChange}
                           placeholder="MM/YY"
                           required
-                          className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                          readOnly={!!selectedPaymentMethod}
+                          className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
+                            selectedPaymentMethod
+                              ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
+                              : ""
+                          }`}
                         />
                       </div>
 
@@ -429,25 +684,115 @@ function CheckoutPage() {
                         value={formData.cardName}
                         onChange={handleInputChange}
                         required
-                        className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                        readOnly={!!selectedPaymentMethod}
+                        className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
+                          selectedPaymentMethod
+                            ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
+                            : ""
+                        }`}
                       />
                     </div>
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isProcessing}
-                  className="w-full rounded-full bg-[#7CC8F8] px-6 py-4 text-lg font-bold text-white transition-all hover:bg-[#67bced] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isProcessing
-                    ? "Processing..."
-                    : `Complete Order - $${finalTotal.toFixed(2)}`}
-                </button>
+                
               </form>
             </div>
 
-            <div className="lg:sticky lg:top-4 lg:self-start">
+            <div className="space-y-8 lg:sticky lg:top-4 lg:self-start">
+              <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+                <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
+                  Shipping Options
+                </h2>
+
+                <div className="space-y-4">
+                  {Object.entries(shippingOptions).map(([key, option]) => (
+                    <label
+                      key={key}
+                      className={`flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all ${
+                        selectedShipping === key
+                          ? "border-[#7CC8F8] bg-[#F8FCFF]"
+                          : "border-[#E7EAF0] bg-white hover:bg-[#FFF9FC]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="shippingOption"
+                        value={key}
+                        checked={selectedShipping === key}
+                        onChange={(e) => setSelectedShipping(e.target.value)}
+                        className="mt-1"
+                      />
+
+                      <div className="flex-1">
+                        <div className="flex items-start justify-between gap-4">
+                          <div>
+                            <p className="font-bold text-[#24324A]">
+                              {option.label}
+                            </p>
+                            <p className="text-sm text-[#6F829A]">
+                              {option.description}
+                            </p>
+                          </div>
+
+                          <p className="font-bold text-[#24324A]">
+                            ${option.price.toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
+              <h2 className="mb-4 text-xl font-bold text-[#24324A]">
+             Promo Code
+              </h2>
+
+            <div className="flex gap-3">
+            <input
+             type="text"
+              value={promoCode}
+            onChange={(e) => setPromoCode(e.target.value)}
+            placeholder="Enter promo code"
+            className="flex-1 rounded-2xl border border-[#E7EAF0] px-4 py-3"
+            />
+
+            <button
+          type="button"
+          onClick={handleApplyPromo}
+         className="rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white hover:bg-[#67bced]"
+          >
+          Apply
+         </button>
+          </div>
+
+          {promoError && (
+          <p className="mt-3 text-sm text-red-500">{promoError}</p>
+          )}
+
+          {appliedPromo && (
+           <p className="mt-3 text-sm font-medium text-green-600">
+            Applied: {appliedPromo.code}
+          </p>
+           )}
+
+<button
+  type="button"
+  onClick={() => {
+    setAppliedPromo(null);
+    setDiscount(0);
+    setPromoCode("");
+  }}
+  className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
+>
+  Remove promo
+</button>
+
+
+          </div>
+
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
                 <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
                   Order Summary
@@ -492,13 +837,21 @@ function CheckoutPage() {
 
                   <div className="flex justify-between text-[#6F829A]">
                     <span>{shippingOptions[selectedShipping].label}</span>
-                    <span>${shipping.toFixed(2)}</span>
+                    <span>{shipping === 0 ? "FREE" : `$${shipping.toFixed(2)}`}</span>
                   </div>
 
                   <div className="flex justify-between text-[#6F829A]">
                     <span>Tax</span>
                     <span>${tax.toFixed(2)}</span>
                   </div>
+
+                  {discount > 0 && (
+                  <div className="flex justify-between text-green-600">
+                  <span>Discount</span>
+                   <span>- ${discount.toFixed(2)}</span>
+                  </div>
+                  )}                         
+
 
                   <div className="flex justify-between border-t border-[#F1E7EC] pt-3 text-xl font-bold text-[#24324A]">
                     <span>Total</span>
@@ -512,7 +865,19 @@ function CheckoutPage() {
                 >
                   Back to Cart
                 </Link>
+                
               </div>
+
+              <button
+              type="submit"
+              form="checkout-form"
+              disabled={isProcessing}
+              className="w-full rounded-full bg-[#7CC8F8] px-6 py-4 text-lg font-bold text-white transition-all hover:bg-[#67bced] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+              {isProcessing
+              ? "Processing..."
+              : `Complete Order - $${finalTotal.toFixed(2)}`}
+              </button>
             </div>
           </div>
         </div>

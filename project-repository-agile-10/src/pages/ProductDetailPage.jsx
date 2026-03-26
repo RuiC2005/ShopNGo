@@ -15,12 +15,14 @@ import { FaStar } from "react-icons/fa";
 import Navbar from "../components/Navbar";
 import { db } from "../firebase";
 import { useCart } from "../contexts/CartContext";
+import { useWishlist } from "../contexts/WishlistContext";
 import { useAuthUser } from "../hooks/useAuthUser";
 
 function ProductDetailPage() {
   const { productId } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user, role } = useAuthUser();
 
   const [product, setProduct] = useState(null);
@@ -151,6 +153,8 @@ function ProductDetailPage() {
       user?.uid &&
       product?.sellerId &&
       user.uid === product.sellerId);
+
+  const inWishlist = isInWishlist(product?.id);
 
   async function handlePublishReview() {
     if (!user) {
@@ -355,34 +359,55 @@ function ProductDetailPage() {
                 {product.description || "No description available."}
               </p>
 
-              <div className="mt-8 flex items-center gap-4">
-                <div className="flex items-center gap-2 rounded-full bg-[#F8FBFF] px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white font-bold text-[#24324A] shadow-sm hover:bg-[#FDECF3]"
-                  >
-                    -
-                  </button>
+              <div className="mt-8 flex flex-col gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 rounded-full bg-[#F8FBFF] px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white font-bold text-[#24324A] shadow-sm hover:bg-[#FDECF3]"
+                    >
+                      -
+                    </button>
 
-                  <span className="w-8 text-center font-bold text-[#24324A]">
-                    {quantity}
-                  </span>
+                    <span className="w-8 text-center font-bold text-[#24324A]">
+                      {quantity}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((prev) => prev + 1)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white font-bold text-[#24324A] shadow-sm hover:bg-[#DFF4FF]"
+                    >
+                      +
+                    </button>
+                  </div>
 
                   <button
-                    type="button"
-                    onClick={() => setQuantity((prev) => prev + 1)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white font-bold text-[#24324A] shadow-sm hover:bg-[#DFF4FF]"
+                    onClick={() => addToCart(product, quantity)}
+                    className="rounded-full bg-[#7CC8F8] px-7 py-3.5 font-bold text-white hover:bg-[#67bced]"
                   >
-                    +
+                    Add to Cart
                   </button>
                 </div>
 
                 <button
-                  onClick={() => addToCart(product, quantity)}
-                  className="rounded-full bg-[#7CC8F8] px-7 py-3.5 font-bold text-white hover:bg-[#67bced]"
+                  onClick={() => {
+                    if (inWishlist) {
+                      removeFromWishlist(product.id);
+                    } else {
+                      addToWishlist(product);
+                    }
+                  }}
+                  className={`rounded-full px-7 py-3.5 font-bold border transition-all duration-200 
+                  focus:outline-none focus:ring-0 focus:ring-transparent 
+                  ${
+                  inWishlist
+                  ? "bg-[#D6336C] border-[#D6336C] text-white"
+                  : "bg-[#FFE6EE] border-[#D6336C] text-[#D6336C] hover:bg-[#D6336C] hover:text-white hover:border-[#D6336C]"
+}`}
                 >
-                  Add to Cart
+                  {inWishlist ? "♥ Remove from Wishlist" : "♡ Add to Wishlist"}
                 </button>
               </div>
             </div>

@@ -1,9 +1,11 @@
 import Navbar from "../components/Navbar";
 import { Link, Navigate } from "react-router-dom";
 import { auth } from "../firebase";
+import { useNavigate } from "react-router-dom";
 
 function UserAccount() {
   const user = auth.currentUser;
+  const navigate = useNavigate(); // ✅ ADD THIS LINE
 
   if (!user) return <Navigate to="/register" replace />;
 
@@ -23,15 +25,26 @@ function UserAccount() {
                 <button className="rounded-full bg-[#F8FBFF] px-4 py-3 text-left font-semibold text-[#24324A] transition-all hover:bg-[#DFF4FF]">
                   Profile
                 </button>
+
                 <button className="rounded-full bg-[#F8FBFF] px-4 py-3 text-left font-semibold text-[#24324A] transition-all hover:bg-[#DFF4FF]">
                   Orders
                 </button>
-                <button className="rounded-full bg-[#F8FBFF] px-4 py-3 text-left font-semibold text-[#24324A] transition-all hover:bg-[#DFF4FF]">
-                  Addresses
-                </button>
-                <button className="rounded-full bg-[#F8FBFF] px-4 py-3 text-left font-semibold text-[#24324A] transition-all hover:bg-[#DFF4FF]">
+
+                <button
+  onClick={() => navigate("/addresses")}
+  className="w-full rounded-full bg-[#DFF4FF] px-4 py-3 text-left font-bold text-[#24324A] transition-all hover:bg-[#cfeeff]"
+>
+  Addresses
+</button>
+
+                {/* ✅ FIXED PAYMENT BUTTON */}
+                <button
+                  onClick={() => navigate("/payment")}
+                  className="w-full rounded-full bg-[#DFF4FF] px-4 py-3 text-left font-bold text-[#24324A] transition-all hover:bg-[#cfeeff]"
+                >
                   Payment
                 </button>
+
                 <button className="rounded-full bg-[#F8FBFF] px-4 py-3 text-left font-semibold text-[#24324A] transition-all hover:bg-[#DFF4FF]">
                   Settings
                 </button>
@@ -87,9 +100,12 @@ function UserAccount() {
                   <p className="mb-5 text-[#6F829A]">
                     See your saved items and wishlist.
                   </p>
-                  <button className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]">
+                  <Link
+                    to="/saved"
+                    className="inline-block rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
+                  >
                     View Saved
-                  </button>
+                  </Link>
                 </div>
 
                 <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
