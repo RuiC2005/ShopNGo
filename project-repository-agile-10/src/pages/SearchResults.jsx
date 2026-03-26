@@ -1,151 +1,290 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { collection, getDocs } from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import Navbar from "../components/Navbar";
 import { useCart } from "../contexts/CartContext";
+import { FaStar } from "react-icons/fa";
+import ProductBrowserControls from "../components/ProductBrowserControls";
 
 function SearchResults() {
+  const [products, setProducts] = useState([]);
+  const [reviewStats, setReviewStats] = useState({});
+  const [sortOption, setSortOption] = useState("relevance");
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedColor, setSelectedColor] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(1000);
+  const [minRating, setMinRating] = useState(0);
+  const [inStockOnly, setInStockOnly] = useState(false);
 
-  const [results, setResults] = useState([]);
-  const [sortOrder, setSortOrder] = useState("relevance");
-  const [quantities, setQuantities] = useState({});
   const { addToCart } = useCart();
-
-  const updateQuantity = (productId, newQuantity) => {
-    if (newQuantity < 1) return;
-    setQuantities(prev => ({
-      ...prev,
-      [productId]: newQuantity
-    }));
-  };
-
-  const handleAddToCart = (product) => {
-    const quantity = quantities[product.id] || 1;
-    addToCart(product, quantity);
-    // Reset quantity to 1 after adding
-    setQuantities(prev => ({
-      ...prev,
-      [product.id]: 1
-    }));
-  };
+  const navigate = useNavigate();
 
   const query = new URLSearchParams(useLocation().search).get("q") || "";
 
+  const handleAddToCart = (product) => {
+    addToCart(product, 1);
+  };
+
   useEffect(() => {
-
     const searchProducts = async () => {
-
       const snapshot = await getDocs(collection(db, "products"));
 
-      const products = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
+      const fetched = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
       }));
 
-      const filtered = products.filter(p =>
-        p.title?.toLowerCase().includes(query.toLowerCase()) ||
-        p.description?.toLowerCase().includes(query.toLowerCase()) ||
-        p.brand?.toLowerCase().includes(query.toLowerCase()) ||
-        p.category?.toLowerCase().includes(query.toLowerCase())
-      );
-
-      let sorted = [...filtered];
-      if (sortOrder === "priceAsc") {
-        sorted.sort((a, b) => Number(a.price) - Number(b.price));
-      } else if (sortOrder === "priceDesc") {
-        sorted.sort((a, b) => Number(b.price) - Number(a.price));
-      }
-
-      setResults(sorted);
+      setProducts(fetched);
     };
 
     searchProducts();
+  }, []);
 
-  }, [query, sortOrder]);
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, "reviews"), (snapshot) => {
+      const grouped = {};
+
+      snapshot.forEach((docSnap) => {
+        const review = docSnap.data();
+        const productId = review.productId;
+        const rating = Number(review.rating || 0);
+
+        if (!grouped[productId]) {
+          grouped[productId] = {
+            total: 0,
+            count: 0,
+            average: 0,
+          };
+        }
+
+        grouped[productId].total += rating;
+        grouped[productId].count += 1;
+        grouped[productId].average =
+          grouped[productId].total / grouped[productId].count;
+      });
+
+      setReviewStats(grouped);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const getProductColors = (product) => {
+    if (product.color) return [String(product.color).toLowerCase()];
+
+    if (Array.isArray(product.variations) && product.variations.length > 0) {
+      return product.variations
+        .map((variation) => String(variation.color || "").toLowerCase())
+        .filter(Boolean);
+    }
+
+    if (
+      Array.isArray(product.variations?.colors) &&
+      product.variations.colors.length > 0
+    ) {
+      return product.variations.colors
+        .map((variation) => String(variation.color || "").toLowerCase())
+        .filter(Boolean);
+    }
+
+    return [];
+  };
+
+  const getStockCount = (product) => {
+    if (Array.isArray(product.variations) && product.variations.length > 0) {
+      return product.variations.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    if (
+      Array.isArray(product.variations?.colors) &&
+      product.variations.colors.length > 0
+    ) {
+      return product.variations.colors.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    return typeof product.stock === "number" ? product.stock : 0;
+  };
+
+  const filteredResults = useMemo(() => {
+    let filtered = products.filter(
+      (product) =>
+        product.title?.toLowerCase().includes(query.toLowerCase()) ||
+        product.description?.toLowerCase().includes(query.toLowerCase()) ||
+        product.brand?.toLowerCase().includes(query.toLowerCase()) ||
+        product.category?.toLowerCase().includes(query.toLowerCase())
+    );
+
+    if (selectedCategory && selectedCategory !== "All") {
+      filtered = filtered.filter((product) =>
+        String(product.category || "")
+          .toLowerCase()
+          .includes(selectedCategory.toLowerCase())
+      );
+    }
+
+    filtered = filtered.filter((product) => {
+      const price = Number(product.price || 0);
+      return price >= Number(minPrice || 0) && price <= Number(maxPrice || 1000);
+    });
+
+    if (selectedColor && selectedColor !== "All") {
+      filtered = filtered.filter((product) =>
+        getProductColors(product).includes(selectedColor.toLowerCase())
+      );
+    }
+
+    if (minRating > 0) {
+      filtered = filtered.filter((product) => {
+        const average = reviewStats[product.id]?.average || 0;
+        return average >= minRating;
+      });
+    }
+
+    if (inStockOnly) {
+      filtered = filtered.filter((product) => getStockCount(product) > 0);
+    }
+
+    if (sortOption === "priceAsc") {
+      filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (sortOption === "priceDesc") {
+      filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    } else if (sortOption === "ratingDesc") {
+      filtered.sort(
+        (a, b) =>
+          (reviewStats[b.id]?.average || 0) - (reviewStats[a.id]?.average || 0)
+      );
+    }
+
+    return filtered;
+  }, [
+    products,
+    query,
+    selectedCategory,
+    selectedColor,
+    minPrice,
+    maxPrice,
+    minRating,
+    inStockOnly,
+    sortOption,
+    reviewStats,
+  ]);
 
   return (
     <>
       <Navbar />
 
-      <div className="max-w-[1280px] mx-auto p-8">
-        <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
-          <h2 className="m-0 text-2xl font-bold text-gray-900">Search Results for &quot;{query}&quot;</h2>
-
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-gray-500">Sort By:</span>
-            <select 
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-gray-300 bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 font-medium"
-            >
-              <option value="relevance">Relevance</option>
-              <option value="priceAsc">Price: Low to High</option>
-              <option value="priceDesc">Price: High to Low</option>
-            </select>
+      <div className="min-h-screen bg-[#FFF7FB]">
+        <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-6">
+            <h2 className="m-0 text-2xl font-bold text-[#24324A]">
+              Search Results for &quot;{query}&quot;
+            </h2>
           </div>
-        </div>
 
-        {results.length === 0 ? (
-          <div className="text-center p-16 text-gray-500">
-            <h3 className="text-xl font-semibold mb-2 text-gray-700">No products found matching your search.</h3>
-            <p className="text-gray-500 m-0">Try using different keywords or checking your spelling.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6 mt-5">
-            {results.map(p => (
-              <div key={p.id} className="bg-white text-gray-900 rounded-2xl p-4 shadow-[0_4px_12px_rgba(0,0,0,0.08)] text-center flex flex-col items-center">
-                {p.images?.[0] && (
-                  <img
-                    src={p.images[0]}
-                    alt={p.title}
-                    className="w-full h-[220px] object-contain bg-white rounded-xl p-2.5"
-                  />
-                )}
+          <ProductBrowserControls
+            sortOption={sortOption}
+            setSortOption={setSortOption}
+            showFilters={showFilters}
+            setShowFilters={setShowFilters}
+            minPrice={minPrice}
+            setMinPrice={setMinPrice}
+            maxPrice={maxPrice}
+            setMaxPrice={setMaxPrice}
+            selectedColor={selectedColor}
+            setSelectedColor={setSelectedColor}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            minRating={minRating}
+            setMinRating={setMinRating}
+            inStockOnly={inStockOnly}
+            setInStockOnly={setInStockOnly}
+          />
 
-                <h3 className="mt-3 mb-2 text-lg font-semibold text-gray-900">{p.title}</h3>
+          {filteredResults.length === 0 ? (
+            <div className="rounded-[28px] border border-dashed border-[#E5D8E1] bg-white/90 p-16 text-center">
+              <h3 className="mb-2 text-xl font-bold text-[#24324A]">
+                No products found matching your search.
+              </h3>
+              <p className="m-0 text-[#6F829A]">
+                Try using different keywords or filters.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6">
+              {filteredResults.map((product) => {
+                const stats = reviewStats[product.id];
+                const average = stats?.average || 0;
 
-                <p className="text-gray-500 m-0 mb-3 text-sm line-clamp-2 w-full text-left">
-                  {p.description}
-                </p>
-
-                <div className="mt-auto w-full text-left">
-                  <p className="font-bold text-xl text-blue-600 m-0 mb-3">
-                    ${Number(p.price).toFixed(2)}
-                  </p>
-
-                  {/* QUANTITY SELECTOR */}
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-sm text-gray-600">Qty:</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) - 1)}
-                        className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-semibold transition-colors"
-                        disabled={(quantities[p.id] || 1) <= 1}
-                      >
-                        -
-                      </button>
-                      <span className="w-8 text-center font-medium">{quantities[p.id] || 1}</span>
-                      <button
-                        onClick={() => updateQuantity(p.id, (quantities[p.id] || 1) + 1)}
-                        className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-semibold transition-colors"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleAddToCart(p)}
-                    className="w-full bg-[#2A75FF] text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-blue-600 transition-colors"
+                return (
+                  <div
+                    key={product.id}
+                    className="relative rounded-[28px] border border-white/70 bg-white p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]"
                   >
-                    Add to Cart
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                    <div className="absolute right-5 top-5 z-10 flex items-center gap-1 rounded-full bg-white px-3 py-1.5 shadow-sm">
+                      <FaStar className="text-[#F5B940]" />
+                      <span className="text-sm font-bold text-[#24324A]">
+                        {average.toFixed(1)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/product/${product.id}`)}
+                      className="mb-4 flex h-[220px] w-full items-center justify-center rounded-[22px] bg-[#F8FBFF] p-4"
+                    >
+                      {product.images?.[0] ? (
+                        <img
+                          src={product.images[0]}
+                          alt={product.title}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <div className="text-sm font-semibold text-[#A3B3C3]">
+                          No image available
+                        </div>
+                      )}
+                    </button>
+
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-[0.15em] text-[#8CA0B8]">
+                      {product.category || "Featured"}
+                    </p>
+
+                    <h3 className="mb-4 text-lg font-bold text-[#24324A]">
+                      {product.title}
+                    </h3>
+
+                    <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
+                      ${Number(product.price || 0).toFixed(2)}
+                    </p>
+
+                    <button
+                      onClick={() => handleAddToCart(product)}
+                      className="w-full rounded-full bg-[#7CC8F8] px-4 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
+                    >
+                      Add to Cart
+                    </button>
+
+                    <button
+                      onClick={() => navigate(`/product/${product.id}`)}
+                      className="mt-3 w-full rounded-full border border-[#E7ECF3] bg-white px-4 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
+                    >
+                      View Product
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

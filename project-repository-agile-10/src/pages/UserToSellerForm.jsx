@@ -33,7 +33,12 @@ function UserToSellerForm() {
         createdAt: serverTimestamp(),
       });
 
-      setStatus({ loading: false, error: "", ok: "Request submitted! Status: pending." });
+      setStatus({
+        loading: false,
+        error: "",
+        ok: "Request submitted! Status: pending.",
+      });
+
       setStoreName("");
       setPhone("");
       setReason("");
@@ -47,53 +52,70 @@ function UserToSellerForm() {
     <>
       <Navbar />
 
-      <div className="bg-gray-50 py-10 px-5 min-h-[70vh] flex justify-center">
-        <div className="bg-white w-[520px] max-w-full rounded-2xl p-6 sm:p-8 shadow-[0_10px_25px_rgba(0,0,0,0.06)]">
-          <h1 className="m-0 text-[26px] font-black text-gray-900">Upgrade to Seller</h1>
-          <p className="mt-2 mb-4 text-gray-500">
+      <div className="flex min-h-screen justify-center bg-[#FFF7FB] px-5 py-10">
+        <div className="w-[560px] max-w-full rounded-[30px] border border-white/70 bg-white/90 p-6 shadow-[0_20px_50px_rgba(36,50,74,0.08)] sm:p-8">
+          <h1 className="m-0 text-4xl font-extrabold tracking-tight text-[#24324A]">
+            Upgrade to Seller
+          </h1>
+          <p className="mb-6 mt-2 text-[#6F829A]">
             Submit a request to become a seller. Our team will review it.
           </p>
 
-          <form className="flex flex-col gap-2.5" onSubmit={handleSubmit}>
-            <label className="font-medium text-gray-700">Store Name</label>
+          <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+            <label className="font-semibold text-[#5F728B]">Store Name</label>
             <input
               value={storeName}
               onChange={(e) => setStoreName(e.target.value)}
-              placeholder="Example: Rui’s Shop"
-              className="p-3 rounded-xl border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Example: Bri’s Shop"
+              className="w-full rounded-2xl border border-[#E7EAF0] p-4 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
             />
 
-            <label className="font-medium text-gray-700 mt-2">Phone (optional)</label>
+            <label className="mt-2 font-semibold text-[#5F728B]">
+              Phone (optional)
+            </label>
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="(915) 123-4567"
-              className="p-3 rounded-xl border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-2xl border border-[#E7EAF0] p-4 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
             />
 
-            <label className="font-medium text-gray-700 mt-2">Why do you want to be a seller?</label>
+            <label className="mt-2 font-semibold text-[#5F728B]">
+              Why do you want to be a seller?
+            </label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Short explanation..."
               rows={4}
-              className="p-3 rounded-xl border border-gray-300 w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-2xl border border-[#E7EAF0] p-4 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
             />
 
-            <label className="flex gap-2.5 items-center mt-1.5 text-gray-900 cursor-pointer">
+            <label className="mt-2 flex cursor-pointer items-center gap-2.5 text-[#24324A]">
               <input
                 type="checkbox"
                 checked={agree}
                 onChange={(e) => setAgree(e.target.checked)}
-                className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                className="h-4 w-4 rounded border-gray-300 text-[#7CC8F8] focus:ring-[#7CC8F8]"
               />
               I agree to the seller terms and guidelines.
             </label>
 
-            {status.error && <p className="text-red-600 font-semibold m-0 mt-1.5">{status.error}</p>}
-            {status.ok && <p className="text-green-600 font-semibold m-0 mt-1.5">{status.ok}</p>}
+            {status.error && (
+              <p className="mt-1.5 font-semibold text-[#D85E83]">
+                {status.error}
+              </p>
+            )}
+            {status.ok && (
+              <p className="mt-1.5 font-semibold text-green-600">
+                {status.ok}
+              </p>
+            )}
 
-            <button className="mt-2.5 bg-blue-600 text-white border-none p-3 rounded-xl cursor-pointer font-extrabold hover:bg-blue-700 transition-colors disabled:bg-blue-400 disabled:cursor-not-allowed" disabled={status.loading}>
+            <button
+              className="mt-4 rounded-full bg-[#7CC8F8] p-4 font-extrabold text-white transition-all hover:bg-[#67bced] disabled:cursor-not-allowed disabled:bg-[#9fd8fb]"
+              disabled={status.loading}
+            >
               {status.loading ? "Submitting..." : "Submit Request"}
             </button>
           </form>
