@@ -15,11 +15,12 @@ import CheckoutSuccessPage from "./pages/CheckoutSuccessPage";
 import OrderHistoryPage from "./pages/OrderHistoryPage";
 import UserAccount from "./pages/UserAccount";
 import ProductDetailPage from "./pages/ProductDetailPage";
-import ProtectedRoute from "./components/ProtectedRoute";
-import { WishlistProvider } from "./contexts/WishlistContext";
+import ComparePage from "./pages/ComparePage";
 import SavedPage from "./pages/SavedPage";
 import PaymentPage from "./pages/PaymentPage";
 import AddressesPage from "./pages/AddressesPage";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { WishlistProvider } from "./contexts/WishlistContext";
 
 function App() {
   return (
@@ -92,8 +93,9 @@ function App() {
         <Route path="/product/:productId" element={<ProductDetailPage />} />
         <Route path="/search" element={<SearchResults />} />
         <Route path="/cart" element={<CartPage />} />
+        <Route path="/compare" element={<ComparePage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/checkout-success" element={<CheckoutSuccessPage />} />
+        <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="/orders" element={<OrderHistoryPage />} />
       </Routes>
     </WishlistProvider>

@@ -11,6 +11,7 @@ import {
 } from "react-icons/fa";
 import { useCart } from "../contexts/CartContext";
 import ProductBrowserControls from "./ProductBrowserControls";
+import { useCompare } from "../hooks/useCompare";
 
 function BestDeals({
   selectedCategory,
@@ -34,10 +35,19 @@ function BestDeals({
   const [loading, setLoading] = useState(true);
   const [reviewStats, setReviewStats] = useState({});
   const { addToCart } = useCart();
+  const { compareItems, addToCompare, isInCompare } = useCompare();
   const navigate = useNavigate();
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
+  };
+
+  const handleAddToCompare = (product) => {
+    const result = addToCompare(product);
+
+    if (!result.success) {
+      alert(result.message);
+    }
   };
 
   useEffect(() => {
@@ -215,6 +225,13 @@ function BestDeals({
               <button className="rounded-full border border-white/70 bg-white px-7 py-3.5 font-bold text-[#24324A] shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all hover:-translate-y-0.5">
                 View Deals
               </button>
+
+              <button
+                onClick={() => navigate("/compare")}
+                className="rounded-full border border-[#E7ECF3] bg-white px-7 py-3.5 font-bold text-[#24324A] shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all hover:-translate-y-0.5"
+              >
+                Compare ({compareItems.length})
+              </button>
             </div>
           </div>
         </div>
@@ -289,6 +306,7 @@ function BestDeals({
             {filteredProducts.map((product) => {
               const stats = reviewStats[product.id];
               const average = stats?.average || 0;
+              const alreadyInCompare = isInCompare(product.id);
 
               return (
                 <div
@@ -337,6 +355,18 @@ function BestDeals({
                     className="w-full rounded-full bg-[#7CC8F8] px-4 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
                   >
                     Add to Cart
+                  </button>
+
+                  <button
+                    onClick={() => handleAddToCompare(product)}
+                    disabled={alreadyInCompare}
+                    className={`mt-3 w-full rounded-full px-4 py-3 font-bold transition-all ${
+                      alreadyInCompare
+                        ? "cursor-not-allowed border border-[#D8E5EE] bg-[#F4F8FB] text-[#8CA0B8]"
+                        : "border border-[#E7ECF3] bg-white text-[#24324A] hover:bg-[#EEF7FF]"
+                    }`}
+                  >
+                    {alreadyInCompare ? "Added to Compare" : "Add to Compare"}
                   </button>
 
                   <button

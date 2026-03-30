@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import { useCart } from "../contexts/CartContext";
 import { FaStar } from "react-icons/fa";
 import ProductBrowserControls from "../components/ProductBrowserControls";
+import { useCompare } from "../hooks/useCompare";
 
 function SearchResults() {
   const [products, setProducts] = useState([]);
@@ -20,12 +21,21 @@ function SearchResults() {
   const [inStockOnly, setInStockOnly] = useState(false);
 
   const { addToCart } = useCart();
+  const { compareItems, addToCompare, isInCompare } = useCompare();
   const navigate = useNavigate();
 
   const query = new URLSearchParams(useLocation().search).get("q") || "";
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
+  };
+
+  const handleAddToCompare = (product) => {
+    const result = addToCompare(product);
+
+    if (!result.success) {
+      alert(result.message);
+    }
   };
 
   useEffect(() => {
@@ -184,10 +194,17 @@ function SearchResults() {
 
       <div className="min-h-screen bg-[#FFF7FB]">
         <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-          <div className="mb-6">
+          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <h2 className="m-0 text-2xl font-bold text-[#24324A]">
               Search Results for &quot;{query}&quot;
             </h2>
+
+            <button
+              onClick={() => navigate("/compare")}
+              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#EEF7FF]"
+            >
+              Compare ({compareItems.length})
+            </button>
           </div>
 
           <ProductBrowserControls
@@ -223,6 +240,7 @@ function SearchResults() {
               {filteredResults.map((product) => {
                 const stats = reviewStats[product.id];
                 const average = stats?.average || 0;
+                const alreadyInCompare = isInCompare(product.id);
 
                 return (
                   <div
@@ -271,6 +289,18 @@ function SearchResults() {
                       className="w-full rounded-full bg-[#7CC8F8] px-4 py-3 font-bold text-white transition-all hover:bg-[#67bced]"
                     >
                       Add to Cart
+                    </button>
+
+                    <button
+                      onClick={() => handleAddToCompare(product)}
+                      disabled={alreadyInCompare}
+                      className={`mt-3 w-full rounded-full px-4 py-3 font-bold transition-all ${
+                        alreadyInCompare
+                          ? "cursor-not-allowed border border-[#D8E5EE] bg-[#F4F8FB] text-[#8CA0B8]"
+                          : "border border-[#E7ECF3] bg-white text-[#24324A] hover:bg-[#EEF7FF]"
+                      }`}
+                    >
+                      {alreadyInCompare ? "Added to Compare" : "Add to Compare"}
                     </button>
 
                     <button
