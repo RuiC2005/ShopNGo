@@ -93,7 +93,6 @@ function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/checkout-success" element={<CheckoutSuccessPage />} />
         <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="/orders" element={<OrderHistoryPage />} />
       </Routes>
