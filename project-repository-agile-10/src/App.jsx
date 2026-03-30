@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router-dom";
-import ProtectedRoute from "./components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
 import UserPage from "./pages/UserPage";
 import AdminPage from "./pages/AdminPage";
@@ -21,9 +20,11 @@ import SavedPage from "./pages/SavedPage";
 import PaymentPage from "./pages/PaymentPage";
 import AddressesPage from "./pages/AddressesPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { WishlistProvider } from "./contexts/WishlistContext";
 
 function App() {
   return (
+    <WishlistProvider>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/ShopNGo/home" element={<LandingPage />} />
@@ -97,6 +98,7 @@ function App() {
         <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="/orders" element={<OrderHistoryPage />} />
       </Routes>
+    </WishlistProvider>
   );
 }
 
