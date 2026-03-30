@@ -1,4 +1,5 @@
 import { Routes, Route } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
 import UserPage from "./pages/UserPage";
 import AdminPage from "./pages/AdminPage";
