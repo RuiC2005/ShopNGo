@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { db } from "../firebase";
 import {
   collection,
-  getDocs,
   onSnapshot,
   query,
   where,
   updateDoc,
   doc,
+  setDoc,
+  serverTimestamp,
 } from "firebase/firestore";
 import { useAuthUser } from "../hooks/useAuthUser";
 
@@ -19,23 +20,27 @@ function AdminPage() {
   const [replyInputs, setReplyInputs] = useState({});
 
   useEffect(() => {
-    async function fetchRequests() {
-      const q = query(
-        collection(db, "sellerRequests"),
-        where("status", "==", "pending")
-      );
+    const q = query(
+      collection(db, "sellerRequests"),
+      where("status", "==", "pending")
+    );
 
-      const snapshot = await getDocs(q);
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
+        }));
 
-      const list = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-      }));
+        setRequests(list);
+      },
+      (error) => {
+        console.error("Error loading seller requests:", error);
+      }
+    );
 
-      setRequests(list);
-    }
-
-    fetchRequests();
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -68,33 +73,36 @@ function AdminPage() {
     [questions]
   );
 
-  async function approveRequest(request) {
-    try {
-      await updateDoc(doc(db, "sellerRequests", request.id), {
-        status: "approved",
-      });
-
-      await updateDoc(doc(db, "users", request.uid), {
-        role: "seller",
-      });
-
-      setRequests((prev) => prev.filter((r) => r.id !== request.id));
-    } catch (err) {
-      alert(err.message);
+    async function approveRequest(request) {
+      try {
+        await setDoc(
+          doc(db, "users", request.uid),
+          {
+            email: request.email || "",
+            role: "seller",
+            createdAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+        await updateDoc(doc(db, "sellerRequests", request.id), {
+          status: "approved",
+        });
+      } catch (err) {
+        console.error("Approve request failed:", err);
+        alert("approve failed: " + err.message);
+      }
     }
-  }
 
-  async function denyRequest(request) {
-    try {
-      await updateDoc(doc(db, "sellerRequests", request.id), {
-        status: "denied",
-      });
-
-      setRequests((prev) => prev.filter((r) => r.id !== request.id));
-    } catch (err) {
-      alert(err.message);
+    async function denyRequest(request) {
+      try {
+        await updateDoc(doc(db, "sellerRequests", request.id), {
+          status: "denied",
+        });
+      } catch (err) {
+        console.error("Deny request failed:", err);
+        alert(err.message);
+      }
     }
-  }
 
   async function handleAnswerQuestion(questionId) {
     const answer = (replyInputs[questionId] || "").trim();
@@ -115,6 +123,7 @@ function AdminPage() {
         answeredByUid: user.uid,
         answeredByEmail: user.email,
         answeredByRole: "admin",
+        answeredAt: serverTimestamp(),
       });
 
       setReplyInputs((prev) => ({
@@ -204,7 +213,9 @@ function AdminPage() {
             </div>
 
             {pendingQuestions.length === 0 ? (
-              <p className="text-[#6F829A]">No pending product questions right now.</p>
+              <p className="text-[#6F829A]">
+                No pending product questions right now.
+              </p>
             ) : (
               <div className="space-y-5">
                 {pendingQuestions.map((question) => (

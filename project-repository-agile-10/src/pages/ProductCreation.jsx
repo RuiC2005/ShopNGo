@@ -32,65 +32,66 @@ function ProductCreation() {
   };
 
   const handleCreateProduct = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (!title.trim() || !description.trim()) {
-      alert("Title and description are required.");
-      return;
+  if (!title.trim() || !description.trim()) {
+    alert("Title and description are required.");
+    return;
+  }
+
+  if (!brand.trim()) {
+    alert("Brand is required.");
+    return;
+  }
+
+  if (!category.trim()) {
+    alert("Category is required.");
+    return;
+  }
+
+  if (!price || Number(price) <= 0) {
+    alert("Price must be provided.");
+    return;
+  }
+
+  const user = auth.currentUser;
+
+  if (!user) {
+    alert("You must be logged in.");
+    return;
+  }
+
+  const productId = generateProductId();
+  let imageUrl = imageUrlInput.trim();
+
+  try {
+    if (imageFile) {
+      const imageRef = ref(storage, `products/${productId}_${imageFile.name}`);
+      await uploadBytes(imageRef, imageFile);
+      alert("image upload worked");
+      imageUrl = await getDownloadURL(imageRef);
+      alert("image url worked");
     }
 
-    if (!brand.trim()) {
-      alert("Brand is required.");
-      return;
-    }
-
-    if (!category.trim()) {
-      alert("Category is required.");
-      return;
-    }
-
-    if (!price || Number(price) <= 0) {
-      alert("Price must be provided.");
-      return;
-    }
-
-    const user = auth.currentUser;
-
-    if (!user) {
-      alert("You must be logged in.");
-      return;
-    }
-
-    const productId = generateProductId();
-    let imageUrl = imageUrlInput.trim();
-
-    try {
-      if (imageFile) {
-        const imageRef = ref(storage, `products/${productId}_${imageFile.name}`);
-        await uploadBytes(imageRef, imageFile);
-        imageUrl = await getDownloadURL(imageRef);
-      }
-
-      await addDoc(collection(db, "products"), {
-        productId,
-        title: title.trim(),
-        description: description.trim(),
-        brand: brand.trim(),
-        category,
-        price: Number(price),
-        sellerId: user.uid,
-        sellerEmail: user.email,
-        images: imageUrl ? [imageUrl] : [],
-        variations,
-        createdAt: serverTimestamp(),
-      });
-
-      alert("Product saved!");
-      navigate("/sell");
-    } catch (error) {
-      alert(error.message);
-    }
-  };
+    await addDoc(collection(db, "products"), {
+      productId,
+      title: title.trim(),
+      description: description.trim(),
+      brand: brand.trim(),
+      category,
+      price: Number(price),
+      sellerId: user.uid,
+      sellerEmail: user.email || "",
+      images: imageUrl ? [imageUrl] : [],
+      variations,
+      createdAt: serverTimestamp(),
+    });
+    navigate("/sell");
+  } catch (error) {
+    console.error("Product creation failed:", error);
+    alert(error.code || error.message);
+  }
+};
 
   const handleAddVariation = () => {
     const color = colorInput.trim();
