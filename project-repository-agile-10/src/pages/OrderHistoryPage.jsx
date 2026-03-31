@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import { db } from "../firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { Link } from "react-router-dom";
 
@@ -22,27 +22,29 @@ function OrderHistoryPage() {
         const productsSnapshot = await getDocs(collection(db, "products"));
         const pCache = {};
 
-        productsSnapshot.forEach((doc) => {
-          pCache[doc.id] = doc.data();
+        productsSnapshot.forEach((docSnap) => {
+          pCache[docSnap.id] = docSnap.data();
         });
 
         setProductsCache(pCache);
 
-        const querySnapshot = await getDocs(collection(db, "orders"));
+        const ordersQuery = query(
+          collection(db, "orders"),
+          where("userId", "==", user.uid)
+        );
+
+        const querySnapshot = await getDocs(ordersQuery);
         const fetchedOrders = [];
 
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-
-          if (
-            data.accountEmail === user.email ||
-            data.customerInfo?.email === user.email
-          ) {
-            fetchedOrders.push({ id: doc.id, ...data });
-          }
+        querySnapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          fetchedOrders.push({ id: docSnap.id, ...data });
         });
 
-        fetchedOrders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        fetchedOrders.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+
         setOrders(fetchedOrders);
       } catch (error) {
         console.error("Error fetching orders:", error);

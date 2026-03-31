@@ -10,18 +10,17 @@ import {
   orderBy,
   query,
   doc,
-  getDoc
+  getDoc,
 } from "firebase/firestore";
 
 function CheckoutPage() {
   const { cartItems, getTotalPrice, clearCart } = useCart();
   const navigate = useNavigate();
-  const user = auth.currentUser;
 
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
-    email: "",
+    email: auth.currentUser?.email || "",
     phone: "",
     address: "",
     city: "",
@@ -64,13 +63,16 @@ function CheckoutPage() {
   };
 
   const subtotal = getTotalPrice();
-
-  const shipping = subtotal >= 50 && selectedShipping === "standard" ? 0 : shippingOptions[selectedShipping].price;
-  
+  const shipping =
+    subtotal >= 50 && selectedShipping === "standard"
+      ? 0
+      : shippingOptions[selectedShipping].price;
   const tax = subtotal * 0.08;
   const finalTotal = Math.max(0, subtotal + shipping + tax - discount);
 
   useEffect(() => {
+    const user = auth.currentUser;
+
     if (!user) {
       setLoadingPayments(false);
       return;
@@ -97,7 +99,7 @@ function CheckoutPage() {
     );
 
     return () => unsubscribe();
-  }, [user]);
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -186,6 +188,14 @@ function CheckoutPage() {
     e.preventDefault();
     setIsProcessing(true);
 
+    const currentUser = auth.currentUser;
+
+    if (!currentUser) {
+      alert("You must be logged in to place an order.");
+      setIsProcessing(false);
+      return;
+    }
+
     const expParts = formData.expirationDate.split("/");
 
     if (
@@ -215,6 +225,8 @@ function CheckoutPage() {
 
     try {
       const orderData = {
+        userId: currentUser.uid,
+        accountEmail: currentUser.email || "",
         customerInfo: {
           firstName: formData.firstName,
           lastName: formData.lastName,
@@ -263,7 +275,6 @@ function CheckoutPage() {
         taxAmount: tax,
         totalAmount: finalTotal,
         createdAt: new Date().toISOString(),
-
         promoCode: appliedPromo ? appliedPromo.code : "",
         discountAmount: discount,
       };
@@ -274,7 +285,7 @@ function CheckoutPage() {
       navigate("/checkout-success");
     } catch (error) {
       console.error("Error saving order:", error);
-      alert("There was an error processing your order. Please try again.");
+      alert(error.message);
     } finally {
       setIsProcessing(false);
     }
@@ -282,37 +293,37 @@ function CheckoutPage() {
 
   const handleApplyPromo = async () => {
     const code = promoCode.trim().toUpperCase();
-  
+
     if (!code) {
       setPromoError("Please enter a promo code.");
       return;
     }
-  
+
     try {
       const promoRef = doc(db, "promoCodes", code);
       const promoSnap = await getDoc(promoRef);
-  
+
       if (!promoSnap.exists()) {
         setPromoError("Invalid promo code.");
         setAppliedPromo(null);
         setDiscount(0);
         return;
       }
-  
+
       const promo = promoSnap.data();
-  
+
       if (!promo.active) {
         setPromoError("Promo code is not active.");
         return;
       }
-  
+
       if (subtotal < (promo.minimumSubtotal || 0)) {
         setPromoError(`Minimum purchase is $${promo.minimumSubtotal}`);
         return;
       }
-  
+
       let discountValue = 0;
-  
+
       if (promo.type === "percent") {
         discountValue = subtotal * (promo.value / 100);
       } else if (promo.type === "fixed") {
@@ -321,19 +332,14 @@ function CheckoutPage() {
         discountValue = shipping;
       }
 
-      
-  
       setAppliedPromo({ code, ...promo });
       setDiscount(discountValue);
       setPromoError("");
-  
     } catch (err) {
       console.error(err);
       setPromoError("Error applying promo code.");
     }
   };
-
-
 
   if (cartItems.length === 0) {
     return (
@@ -378,7 +384,7 @@ function CheckoutPage() {
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <div>
-            <form id="checkout-form" onSubmit={handleSubmit} className="space-y-8">
+              <form id="checkout-form" onSubmit={handleSubmit} className="space-y-8">
                 <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
                   <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
                     Shipping Information
@@ -694,8 +700,6 @@ function CheckoutPage() {
                     </div>
                   </div>
                 </div>
-
-                
               </form>
             </div>
 
@@ -746,52 +750,50 @@ function CheckoutPage() {
               </div>
 
               <div className="rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
-              <h2 className="mb-4 text-xl font-bold text-[#24324A]">
-             Promo Code
-              </h2>
+                <h2 className="mb-4 text-xl font-bold text-[#24324A]">
+                  Promo Code
+                </h2>
 
-            <div className="flex gap-3">
-            <input
-             type="text"
-              value={promoCode}
-            onChange={(e) => setPromoCode(e.target.value)}
-            placeholder="Enter promo code"
-            className="flex-1 rounded-2xl border border-[#E7EAF0] px-4 py-3"
-            />
+                <div className="flex gap-3">
+                  <input
+                    type="text"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
+                    placeholder="Enter promo code"
+                    className="flex-1 rounded-2xl border border-[#E7EAF0] px-4 py-3"
+                  />
 
-            <button
-          type="button"
-          onClick={handleApplyPromo}
-         className="rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white hover:bg-[#67bced]"
-          >
-          Apply
-         </button>
-          </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyPromo}
+                    className="rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white hover:bg-[#67bced]"
+                  >
+                    Apply
+                  </button>
+                </div>
 
-          {promoError && (
-          <p className="mt-3 text-sm text-red-500">{promoError}</p>
-          )}
+                {promoError && (
+                  <p className="mt-3 text-sm text-red-500">{promoError}</p>
+                )}
 
-          {appliedPromo && (
-           <p className="mt-3 text-sm font-medium text-green-600">
-            Applied: {appliedPromo.code}
-          </p>
-           )}
+                {appliedPromo && (
+                  <p className="mt-3 text-sm font-medium text-green-600">
+                    Applied: {appliedPromo.code}
+                  </p>
+                )}
 
-<button
-  type="button"
-  onClick={() => {
-    setAppliedPromo(null);
-    setDiscount(0);
-    setPromoCode("");
-  }}
-  className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
->
-  Remove promo
-</button>
-
-
-          </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedPromo(null);
+                    setDiscount(0);
+                    setPromoCode("");
+                  }}
+                  className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
+                >
+                  Remove promo
+                </button>
+              </div>
 
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
                 <h2 className="mb-5 text-2xl font-bold text-[#24324A]">
@@ -846,12 +848,11 @@ function CheckoutPage() {
                   </div>
 
                   {discount > 0 && (
-                  <div className="flex justify-between text-green-600">
-                  <span>Discount</span>
-                   <span>- ${discount.toFixed(2)}</span>
-                  </div>
-                  )}                         
-
+                    <div className="flex justify-between text-green-600">
+                      <span>Discount</span>
+                      <span>- ${discount.toFixed(2)}</span>
+                    </div>
+                  )}
 
                   <div className="flex justify-between border-t border-[#F1E7EC] pt-3 text-xl font-bold text-[#24324A]">
                     <span>Total</span>
@@ -865,18 +866,17 @@ function CheckoutPage() {
                 >
                   Back to Cart
                 </Link>
-                
               </div>
 
               <button
-              type="submit"
-              form="checkout-form"
-              disabled={isProcessing}
-              className="w-full rounded-full bg-[#7CC8F8] px-6 py-4 text-lg font-bold text-white transition-all hover:bg-[#67bced] disabled:cursor-not-allowed disabled:opacity-50"
+                type="submit"
+                form="checkout-form"
+                disabled={isProcessing}
+                className="w-full rounded-full bg-[#7CC8F8] px-6 py-4 text-lg font-bold text-white transition-all hover:bg-[#67bced] disabled:cursor-not-allowed disabled:opacity-50"
               >
-              {isProcessing
-              ? "Processing..."
-              : `Complete Order - $${finalTotal.toFixed(2)}`}
+                {isProcessing
+                  ? "Processing..."
+                  : `Complete Order - $${finalTotal.toFixed(2)}`}
               </button>
             </div>
           </div>
