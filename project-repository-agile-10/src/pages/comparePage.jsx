@@ -6,7 +6,9 @@ import { useCart } from "../contexts/CartContext";
 function ComparePage() {
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const { compareItems, removeFromCompare, clearCompare } = useCompare();
+  const { compareItems, removeFromCompare, clearCompare, maxCompareItems } = useCompare();
+  const compareLockedCategory = compareItems[0]?.category || null;
+  const compareSlotsLeft = Math.max(0, maxCompareItems - compareItems.length);
 
   const getStockCount = (product) => {
     if (Array.isArray(product.variations) && product.variations.length > 0) {
@@ -148,6 +150,11 @@ function ComparePage() {
               </h1>
               <p className="mt-2 text-[#6F829A]">
                 Compare product details side by side before deciding.
+              </p>
+              <p className="mt-2 text-sm font-semibold text-[#5F728B]">
+                {compareItems.length === 0
+                  ? "You can compare up to 2 products from the same category."
+                  : `Current compare category: ${compareLockedCategory || "N/A"} • ${compareSlotsLeft} slot${compareSlotsLeft === 1 ? "" : "s"} left`}
               </p>
             </div>
 
