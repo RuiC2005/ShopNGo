@@ -1,12 +1,22 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { collection, documentId, onSnapshot, query, where } from "firebase/firestore";
 import { auth } from "../firebase";
+import { db } from "../firebase";
 
 const WishlistContext = createContext();
 
 const LEGACY_WISHLIST_STORAGE_KEY = "wishlistItems";
 
 const getWishlistStorageKey = (userId) => `wishlist:${userId}`;
+
+const chunkArray = (items, size) => {
+  const chunks = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+};
 
 const readWishlistFromStorage = (storageKey) => {
   if (!storageKey) {
@@ -109,6 +119,66 @@ export function WishlistProvider({ children }) {
 
     writeWishlistToStorage(getWishlistStorageKey(currentUserId), wishlistItems);
   }, [wishlistItems, currentUserId, hasLoadedWishlist]);
+
+  useEffect(() => {
+    if (!currentUserId || wishlistItems.length === 0) {
+      return;
+    }
+
+    const productIds = [...new Set(wishlistItems.map((item) => item.id).filter(Boolean))];
+    if (productIds.length === 0) {
+      return;
+    }
+
+    const productSnapshots = new Map();
+
+    const applyPriceUpdates = () => {
+      setWishlistItems((prevItems) => {
+        let changed = false;
+
+        const updatedItems = prevItems.map((item) => {
+          const productData = productSnapshots.get(item.id);
+          if (!productData) {
+            return item;
+          }
+
+          const nextPrice = Number(productData.price || 0);
+          const nextPreviousPrice = Number(productData.previousPrice || 0) || null;
+
+          if (item.price === nextPrice && (item.previousPrice || null) === nextPreviousPrice) {
+            return item;
+          }
+
+          changed = true;
+          return {
+            ...item,
+            price: nextPrice,
+            previousPrice: nextPreviousPrice,
+          };
+        });
+
+        return changed ? updatedItems : prevItems;
+      });
+    };
+
+    const unsubscribers = chunkArray(productIds, 10).map((idChunk) => {
+      const productsQuery = query(
+        collection(db, "products"),
+        where(documentId(), "in", idChunk)
+      );
+
+      return onSnapshot(productsQuery, (snapshot) => {
+        snapshot.docs.forEach((docSnap) => {
+          productSnapshots.set(docSnap.id, docSnap.data());
+        });
+        applyPriceUpdates();
+      });
+    });
+
+    return () => {
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+    };
+  }, [wishlistItems, currentUserId]);
 
   function addToWishlist(product) {
     if (!currentUserId) {

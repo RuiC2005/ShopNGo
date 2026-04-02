@@ -12,6 +12,7 @@ import {
 import { useCart } from "../contexts/CartContext";
 import ProductBrowserControls from "./ProductBrowserControls";
 import { useCompare } from "../hooks/useCompare";
+import PriceDisplay from "./PriceDisplay";
 
 function BestDeals({
   selectedCategory,
@@ -362,8 +363,12 @@ function BestDeals({
                     {product.title}
                   </h3>
 
-                  <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
-                    ${Number(product.price || 0).toFixed(2)}
+                  <p className="mb-4 text-2xl">
+                    <PriceDisplay
+                      price={product.price}
+                      previousPrice={product.previousPrice}
+                      currentClassName="text-2xl font-extrabold text-[#24324A]"
+                    />
                   </p>
 
                   <button

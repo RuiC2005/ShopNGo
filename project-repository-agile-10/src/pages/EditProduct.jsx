@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { auth, db, storage } from "../firebase";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { deleteField, doc, getDoc, updateDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 
 function EditProduct() {
@@ -216,12 +216,17 @@ function EditProduct() {
         stock: Number(variation.stock || 0),
       }));
 
+      const nextPrice = Number(price);
+      const existingPrice = Number(existingProduct.price || 0);
+      const priceWasReduced = nextPrice < existingPrice;
+
       await updateDoc(doc(db, "products", productId), {
         title: title.trim(),
         description: description.trim(),
         brand: brand.trim(),
         category,
-        price: Number(price),
+        price: nextPrice,
+        previousPrice: priceWasReduced ? existingPrice : deleteField(),
         sellerId: user.uid,
         sellerEmail: user.email,
         images: imageUrl ? [imageUrl] : [],

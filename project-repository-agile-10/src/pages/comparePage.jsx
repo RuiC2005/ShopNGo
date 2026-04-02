@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { useCompare } from "../hooks/useCompare";
 import { useCart } from "../contexts/CartContext";
+import PriceDisplay from "../components/PriceDisplay";
 
 function ComparePage() {
   const navigate = useNavigate();
@@ -80,9 +81,11 @@ function ComparePage() {
     {
       label: "Price",
       render: (product) => (
-        <span className="font-extrabold text-[#24324A]">
-          ${Number(product.price || 0).toFixed(2)}
-        </span>
+        <PriceDisplay
+          price={product.price}
+          previousPrice={product.previousPrice}
+          currentClassName="font-extrabold text-[#24324A]"
+        />
       ),
     },
     {

@@ -7,6 +7,7 @@ import { useCart } from "../contexts/CartContext";
 import { FaStar } from "react-icons/fa";
 import ProductBrowserControls from "../components/ProductBrowserControls";
 import { useCompare } from "../hooks/useCompare";
+import PriceDisplay from "../components/PriceDisplay";
 
 function SearchResults() {
   const [products, setProducts] = useState([]);
@@ -297,8 +298,12 @@ function SearchResults() {
                       {product.title}
                     </h3>
 
-                    <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
-                      ${Number(product.price || 0).toFixed(2)}
+                    <p className="mb-4 text-2xl">
+                      <PriceDisplay
+                        price={product.price}
+                        previousPrice={product.previousPrice}
+                        currentClassName="text-2xl font-extrabold text-[#24324A]"
+                      />
                     </p>
 
                     <button

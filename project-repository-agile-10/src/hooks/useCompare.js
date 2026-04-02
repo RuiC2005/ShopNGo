@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { collection, documentId, onSnapshot, query, where } from "firebase/firestore";
 import { auth } from "../firebase";
+import { db } from "../firebase";
 
 const LEGACY_STORAGE_KEY = "shopngo_compare_items";
 const MAX_COMPARE_ITEMS = 2;
@@ -9,6 +11,14 @@ let guestCompareItems = [];
 const getCompareStorageKey = (userId) => `compare:${userId}`;
 
 const normalizeCategory = (value) => String(value || "").trim().toLowerCase();
+
+const chunkArray = (items, size) => {
+  const chunks = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+};
 
 function sanitizeCompareItems(items) {
   const validItems = Array.isArray(items) ? items : [];
@@ -127,6 +137,82 @@ export function useCompare() {
     };
   }, [currentUserId]);
 
+  useEffect(() => {
+    if (compareItems.length === 0) {
+      return;
+    }
+
+    const productIds = [...new Set(compareItems.map((item) => item.id).filter(Boolean))];
+    if (productIds.length === 0) {
+      return;
+    }
+
+    const productSnapshots = new Map();
+
+    const applyPriceUpdates = () => {
+      const updateItems = (items) => {
+        let changed = false;
+
+        const updated = items.map((item) => {
+          const productData = productSnapshots.get(item.id);
+          if (!productData) {
+            return item;
+          }
+
+          const nextPrice = Number(productData.price || 0);
+          const nextPreviousPrice = Number(productData.previousPrice || 0) || null;
+
+          if (item.price === nextPrice && (item.previousPrice || null) === nextPreviousPrice) {
+            return item;
+          }
+
+          changed = true;
+          return {
+            ...item,
+            price: nextPrice,
+            previousPrice: nextPreviousPrice,
+          };
+        });
+
+        return changed ? updated : items;
+      };
+
+      setCompareItems((prevItems) => {
+        const nextItems = updateItems(prevItems);
+
+        if (nextItems === prevItems) {
+          return prevItems;
+        }
+
+        if (!currentUserId) {
+          updateGuestCompareItems(nextItems);
+          return nextItems;
+        }
+
+        writeCompareItems(getCompareStorageKey(currentUserId), nextItems);
+        return nextItems;
+      });
+    };
+
+    const unsubscribers = chunkArray(productIds, 10).map((idChunk) => {
+      const productsQuery = query(
+        collection(db, "products"),
+        where(documentId(), "in", idChunk)
+      );
+
+      return onSnapshot(productsQuery, (snapshot) => {
+        snapshot.docs.forEach((docSnap) => {
+          productSnapshots.set(docSnap.id, docSnap.data());
+        });
+        applyPriceUpdates();
+      });
+    });
+
+    return () => {
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+    };
+  }, [compareItems, currentUserId]);
+
   const addToCompare = useCallback((product) => {
     const isGuest = !currentUserId;
     const storageKey = isGuest ? null : getCompareStorageKey(currentUserId);
@@ -168,6 +254,7 @@ export function useCompare() {
       id: product.id,
       title: product.title || "",
       price: Number(product.price || 0),
+      previousPrice: Number(product.previousPrice || 0) || null,
       brand: product.brand || "",
       category: product.category || "",
       description: product.description || "",
