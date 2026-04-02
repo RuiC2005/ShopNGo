@@ -1,6 +1,46 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../firebase';
 
 const CartContext = createContext();
+
+const LEGACY_CART_STORAGE_KEY = 'cart';
+
+const getCartStorageKey = (userId) => `cart:${userId}`;
+
+const readCartFromStorage = (storageKey) => {
+  if (!storageKey) {
+    return [];
+  }
+
+  try {
+    const savedCart = localStorage.getItem(storageKey);
+    return savedCart ? JSON.parse(savedCart) : [];
+  } catch (error) {
+    console.error(`Error loading cart from localStorage key "${storageKey}":`, error);
+    return [];
+  }
+};
+
+const writeCartToStorage = (storageKey, items) => {
+  if (!storageKey) {
+    return;
+  }
+
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(items));
+  } catch (error) {
+    console.error(`Error saving cart to localStorage key "${storageKey}":`, error);
+  }
+};
+
+const removeCartFromStorage = (storageKey) => {
+  try {
+    localStorage.removeItem(storageKey);
+  } catch (error) {
+    console.error(`Error removing cart from localStorage key "${storageKey}":`, error);
+  }
+};
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const useCart = () => {
@@ -13,23 +53,78 @@ export const useCart = () => {
 
 export const CartProvider = ({ children }) => {
   const [toastMessage, setToastMessage] = useState(null);
-  const [cartItems, setCartItems] = useState(() => {
-    // Load cart from localStorage on initial render
-    try {
-      const savedCart = localStorage.getItem('cart');
-      return savedCart ? JSON.parse(savedCart) : [];
-    } catch (error) {
-      console.error('Error loading cart from localStorage:', error);
-      return [];
-    }
-  });
+  const [cartItems, setCartItems] = useState([]);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [hasLoadedCart, setHasLoadedCart] = useState(false);
+  const toastTimeoutRef = useRef(null);
 
-  // Save cart to localStorage whenever it changes
+  const showToast = (message) => {
+    setToastMessage(message);
+
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimeoutRef.current = null;
+    }, 3000);
+  };
+
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cartItems));
-  }, [cartItems]);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const nextUserId = user?.uid ?? null;
+      const nextStorageKey = nextUserId ? getCartStorageKey(nextUserId) : null;
+
+      setCurrentUserId(nextUserId);
+
+      if (!nextStorageKey) {
+        setCartItems([]);
+        setHasLoadedCart(true);
+        removeCartFromStorage(LEGACY_CART_STORAGE_KEY);
+        return;
+      }
+
+      const savedUserCart = readCartFromStorage(nextStorageKey);
+
+      if (savedUserCart.length > 0) {
+        setCartItems(savedUserCart);
+      } else {
+        const legacyCart = readCartFromStorage(LEGACY_CART_STORAGE_KEY);
+        setCartItems(legacyCart);
+
+        if (legacyCart.length > 0) {
+          writeCartToStorage(nextStorageKey, legacyCart);
+        }
+      }
+
+      setHasLoadedCart(true);
+      removeCartFromStorage(LEGACY_CART_STORAGE_KEY);
+    });
+
+    return () => {
+      unsubscribe();
+
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasLoadedCart || !currentUserId) {
+      return;
+    }
+
+    writeCartToStorage(getCartStorageKey(currentUserId), cartItems);
+  }, [cartItems, currentUserId, hasLoadedCart]);
 
   const addToCart = (product, quantity = 1) => {
+    if (!currentUserId) {
+      showToast('Sign in to save items to your cart.');
+      return false;
+    }
+
     setCartItems(prevItems => {
       const existingItem = prevItems.find(item => item.id === product.id);
       if (existingItem) {
@@ -43,10 +138,8 @@ export const CartProvider = ({ children }) => {
       }
     });
 
-    setToastMessage(`Added ${product.title} to your cart!`);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3000);
+    showToast(`Added ${product.title} to your cart!`);
+    return true;
   };
 
   const removeFromCart = (productId) => {
