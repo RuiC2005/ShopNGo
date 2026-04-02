@@ -17,6 +17,7 @@ import { db } from "../firebase";
 import { useCart } from "../contexts/CartContext";
 import { useWishlist } from "../contexts/WishlistContext";
 import { useAuthUser } from "../hooks/useAuthUser";
+import PriceDisplay from "../components/PriceDisplay";
 
 function ProductDetailPage() {
   const { productId } = useParams();
@@ -351,8 +352,13 @@ function ProductDetailPage() {
                 </span>
               </div>
 
-              <p className="mt-6 text-3xl font-extrabold text-[#24324A]">
-                ${Number(product.price || 0).toFixed(2)}
+              <p className="mt-6 text-3xl">
+                <PriceDisplay
+                  price={product.price}
+                  previousPrice={product.previousPrice}
+                  currentClassName="text-3xl font-extrabold text-[#24324A]"
+                  oldClassName="text-lg font-semibold text-[#8CA0B8] line-through"
+                />
               </p>
 
               <p className="mt-5 leading-7 text-[#6F829A]">

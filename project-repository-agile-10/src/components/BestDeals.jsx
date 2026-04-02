@@ -12,6 +12,7 @@ import {
 import { useCart } from "../contexts/CartContext";
 import ProductBrowserControls from "./ProductBrowserControls";
 import { useCompare } from "../hooks/useCompare";
+import PriceDisplay from "./PriceDisplay";
 
 function BestDeals({
   selectedCategory,
@@ -35,8 +36,10 @@ function BestDeals({
   const [loading, setLoading] = useState(true);
   const [reviewStats, setReviewStats] = useState({});
   const { addToCart } = useCart();
-  const { compareItems, addToCompare, isInCompare } = useCompare();
+  const { compareItems, addToCompare, isInCompare, maxCompareItems } = useCompare();
   const navigate = useNavigate();
+  const compareLockedCategory = compareItems[0]?.category || null;
+  const compareSlotsLeft = Math.max(0, maxCompareItems - compareItems.length);
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
@@ -232,6 +235,12 @@ function BestDeals({
               >
                 Compare ({compareItems.length})
               </button>
+
+              <p className="text-sm font-semibold text-[#5F728B]">
+                {compareItems.length === 0
+                  ? "Compare up to 2 products from the same category."
+                  : `Compare locked to ${compareLockedCategory || "this"} category • ${compareSlotsLeft} slot${compareSlotsLeft === 1 ? "" : "s"} left`}
+              </p>
             </div>
           </div>
         </div>
@@ -307,6 +316,14 @@ function BestDeals({
               const stats = reviewStats[product.id];
               const average = stats?.average || 0;
               const alreadyInCompare = isInCompare(product.id);
+              const normalizedProductCategory = String(product.category || "").trim().toLowerCase();
+              const normalizedLockedCategory = String(compareLockedCategory || "").trim().toLowerCase();
+              const wrongCategory =
+                compareItems.length > 0 &&
+                normalizedLockedCategory &&
+                normalizedProductCategory !== normalizedLockedCategory;
+              const compareFull = compareItems.length >= maxCompareItems && !alreadyInCompare;
+              const compareDisabled = alreadyInCompare || wrongCategory || compareFull;
 
               return (
                 <div
@@ -346,8 +363,12 @@ function BestDeals({
                     {product.title}
                   </h3>
 
-                  <p className="mb-4 text-2xl font-extrabold text-[#24324A]">
-                    ${Number(product.price || 0).toFixed(2)}
+                  <p className="mb-4 text-2xl">
+                    <PriceDisplay
+                      price={product.price}
+                      previousPrice={product.previousPrice}
+                      currentClassName="text-2xl font-extrabold text-[#24324A]"
+                    />
                   </p>
 
                   <button
@@ -359,14 +380,20 @@ function BestDeals({
 
                   <button
                     onClick={() => handleAddToCompare(product)}
-                    disabled={alreadyInCompare}
+                    disabled={compareDisabled}
                     className={`mt-3 w-full rounded-full px-4 py-3 font-bold transition-all ${
-                      alreadyInCompare
+                      compareDisabled
                         ? "cursor-not-allowed border border-[#D8E5EE] bg-[#F4F8FB] text-[#8CA0B8]"
                         : "border border-[#E7ECF3] bg-white text-[#24324A] hover:bg-[#EEF7FF]"
                     }`}
                   >
-                    {alreadyInCompare ? "Added to Compare" : "Add to Compare"}
+                    {alreadyInCompare
+                      ? "Added to Compare"
+                      : compareFull
+                        ? "Compare list full"
+                      : wrongCategory
+                        ? `Only ${compareLockedCategory || "matching"} category`
+                          : "Add to Compare"}
                   </button>
 
                   <button

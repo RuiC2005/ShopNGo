@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { useWishlist } from "../contexts/WishlistContext";
+import PriceDisplay from "../components/PriceDisplay";
 
 function SavedPage() {
   const navigate = useNavigate();
@@ -49,8 +50,12 @@ function SavedPage() {
                       {item.title || "Untitled Product"}
                     </h2>
 
-                    <p className="mt-2 text-lg font-extrabold text-[#24324A]">
-                      ${Number(item.price || 0).toFixed(2)}
+                    <p className="mt-2 text-lg">
+                      <PriceDisplay
+                        price={item.price}
+                        previousPrice={item.previousPrice}
+                        currentClassName="text-lg font-extrabold text-[#24324A]"
+                      />
                     </p>
 
                     <div className="mt-4 flex flex-col gap-3">

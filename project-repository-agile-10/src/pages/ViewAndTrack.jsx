@@ -10,6 +10,7 @@ import {
   doc,
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import PriceDisplay from "../components/PriceDisplay";
 
 function ViewAndTrack() {
   const navigate = useNavigate();
@@ -165,8 +166,12 @@ function ViewAndTrack() {
                       {p.description}
                     </p>
 
-                    <p className="mb-3 text-lg font-bold text-[#24324A]">
-                      ${Number(p.price || 0).toFixed(2)}
+                    <p className="mb-3 text-lg">
+                      <PriceDisplay
+                        price={p.price}
+                        previousPrice={p.previousPrice}
+                        currentClassName="text-lg font-bold text-[#24324A]"
+                      />
                     </p>
 
                     <div

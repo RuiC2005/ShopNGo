@@ -80,6 +80,7 @@ function ProductCreation() {
       brand: brand.trim(),
       category,
       price: Number(price),
+      previousPrice: null,
       sellerId: user.uid,
       sellerEmail: user.email || "",
       images: imageUrl ? [imageUrl] : [],

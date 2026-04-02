@@ -1,14 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { useCart } from "../contexts/CartContext";
-import { auth } from "../firebase"; // ✅ ADD THIS
+import { auth } from "../firebase";
+import PriceDisplay from "../components/PriceDisplay";
 
 
 function CartPage() {
   const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart();
   const navigate = useNavigate();
 
-  // ✅ ADD THIS FUNCTION
+  
   const handleCheckoutClick = () => {
     const user = auth.currentUser;
 
@@ -90,7 +91,13 @@ function CartPage() {
                               {item.title}
                             </Link>
                             <p className="text-sm text-[#6F829A]">
-                              ${Number(item.price).toFixed(2)} each
+                              <PriceDisplay
+                                price={item.price}
+                                previousPrice={item.previousPrice}
+                                currentClassName="text-sm font-semibold text-[#6F829A]"
+                                oldClassName="text-xs font-semibold text-[#8CA0B8] line-through"
+                              />{" "}
+                              each
                             </p>
                           </div>
 
@@ -148,7 +155,7 @@ function CartPage() {
                     <span>${subtotal.toFixed(2)}</span>
                   </div>
 
-                  {/* ✅ UPDATED BUTTON */}
+                  {}
                   <button
                     onClick={handleCheckoutClick}
                     className="mt-6 w-full rounded-full bg-[#7CC8F8] px-6 py-4 font-bold text-white"

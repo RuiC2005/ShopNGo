@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "../contexts/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import PriceDisplay from "../components/PriceDisplay";
 import { auth, db } from "../firebase";
 import {
   collection,
@@ -824,8 +825,14 @@ function CheckoutPage() {
                         </p>
                       </div>
 
-                      <span className="text-sm font-bold text-[#24324A]">
-                        ${(item.price * item.quantity).toFixed(2)}
+                      <span className="text-right text-sm">
+                        <PriceDisplay
+                          price={item.price}
+                          previousPrice={item.previousPrice}
+                          currentClassName="text-sm font-bold text-[#24324A]"
+                          oldClassName="text-xs font-semibold text-[#8CA0B8] line-through"
+                        />
+                        <span className="ml-1 text-[#6F829A]">x {item.quantity}</span>
                       </span>
                     </div>
                   ))}
