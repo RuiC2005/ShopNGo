@@ -177,6 +177,59 @@ function OrderHistoryPage() {
                         </div>
                       ))}
                     </div>
+
+                    {order.issuedGiftCards?.length > 0 && (
+                      <div className="mt-6 rounded-2xl bg-[#FFF9FC] p-4">
+                        <h3 className="mb-3 font-bold text-[#24324A]">
+                          Gift Card Codes
+                        </h3>
+
+                        <div className="space-y-3">
+                          {order.issuedGiftCards.map((card, idx) => (
+                            <div
+                              key={idx}
+                              className="rounded-xl border border-[#F1E7EC] bg-white p-3"
+                            >
+                              <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#8CA0B8]">
+                                Code
+                              </p>
+                              <p className="mt-1 break-all text-base font-extrabold text-[#24324A]">
+                                {card.code}
+                              </p>
+                              <p className="mt-1 text-sm text-[#6F829A]">
+                                Product: {card.productTitle}
+                              </p>
+                              <p className="mt-1 text-sm text-[#6F829A]">
+                                Amount: ${Number(card.amount || 0).toFixed(2)}
+                              </p>
+                              <p className="mt-1 text-sm text-[#6F829A]">
+                                Remaining: ${Number(card.remainingAmount || 0).toFixed(2)}
+                              </p>
+                              <p className="mt-1 text-sm text-[#6F829A]">
+                                Expires: {card.expiresAt ? new Date(card.expiresAt).toLocaleDateString() : "No expiration"}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {order.giftCardCode && (
+                      <div className="mt-6 rounded-2xl bg-[#F8FCFF] p-4">
+                        <h3 className="mb-2 font-bold text-[#24324A]">
+                          Gift Card Used on This Order
+                        </h3>
+                        <p className="text-sm text-[#6F829A]">
+                          Code: <span className="font-bold text-[#24324A]">{order.giftCardCode}</span>
+                        </p>
+                        <p className="mt-1 text-sm text-[#6F829A]">
+                          Applied: ${Number(order.giftCardAppliedAmount || 0).toFixed(2)}
+                        </p>
+                        <p className="mt-1 text-sm text-[#6F829A]">
+                          Charged to payment card: ${Number(order.paymentCardChargedAmount || 0).toFixed(2)}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

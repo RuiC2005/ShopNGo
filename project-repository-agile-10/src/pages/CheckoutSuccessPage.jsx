@@ -1,7 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 
 function CheckoutSuccessPage() {
+  const location = useLocation();
+  const issuedGiftCards = location.state?.issuedGiftCards || [];
+  const appliedGiftCardSummary = location.state?.appliedGiftCardSummary || null;
+
   return (
     <>
       <Navbar />
@@ -34,6 +38,59 @@ function CheckoutSuccessPage() {
                 Thank you for your purchase. Your order has been successfully placed.
               </p>
             </div>
+
+            {appliedGiftCardSummary && (
+              <div className="mb-8 rounded-[24px] bg-[#F8FCFF] p-6 text-left">
+                <h2 className="mb-4 text-xl font-bold text-[#24324A]">
+                  Gift Card Used
+                </h2>
+                <p className="text-sm text-[#6F829A]">
+                  Code: <span className="font-bold text-[#24324A]">{appliedGiftCardSummary.code}</span>
+                </p>
+                <p className="mt-2 text-sm text-[#6F829A]">
+                  Applied to this order: ${Number(appliedGiftCardSummary.appliedAmount || 0).toFixed(2)}
+                </p>
+                <p className="mt-1 text-sm text-[#6F829A]">
+                  Remaining balance: ${Number(appliedGiftCardSummary.remainingAmount || 0).toFixed(2)}
+                </p>
+              </div>
+            )}
+
+            {issuedGiftCards.length > 0 && (
+              <div className="mb-8 rounded-[24px] bg-[#FFF9FC] p-6 text-left">
+                <h2 className="mb-4 text-xl font-bold text-[#24324A]">
+                  Your Gift Card{issuedGiftCards.length > 1 ? "s" : ""}
+                </h2>
+                <p className="mb-5 text-sm text-[#6F829A]">
+                  Save these codes. You will use them later to redeem the gift card balance.
+                </p>
+
+                <div className="space-y-4">
+                  {issuedGiftCards.map((card) => (
+                    <div
+                      key={card.id}
+                      className="rounded-2xl border border-[#F1E7EC] bg-white p-4"
+                    >
+                      <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#8CA0B8]">
+                        Gift Card Code
+                      </p>
+                      <p className="mt-2 break-all text-lg font-extrabold text-[#24324A]">
+                        {card.code}
+                      </p>
+                      <p className="mt-2 text-sm text-[#6F829A]">
+                        Amount: ${Number(card.originalAmount || 0).toFixed(2)}
+                      </p>
+                      <p className="mt-1 text-sm text-[#6F829A]">
+                        Remaining: ${Number(card.remainingAmount || 0).toFixed(2)}
+                      </p>
+                      <p className="mt-1 text-sm text-[#6F829A]">
+                        Expires: {card.expiresAt ? new Date(card.expiresAt).toLocaleDateString() : "No expiration"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="mb-8 rounded-[24px] bg-[#F8FCFF] p-6 text-left">
               <h2 className="mb-5 text-xl font-bold text-[#24324A]">What’s Next?</h2>
