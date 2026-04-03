@@ -9,7 +9,7 @@ import {
   query,
   where,
   setDoc,
-  addDoc,
+  getDoc,
   getDocs,
   serverTimestamp,
   orderBy,
@@ -21,6 +21,7 @@ function SellerPage() {
   const { user } = useAuthUser();
   const [questions, setQuestions] = useState([]);
   const [replyInputs, setReplyInputs] = useState({});
+  const [sellerProducts, setSellerProducts] = useState([]);
 
   const [promoCodes, setPromoCodes] = useState([]);
   const [promoForm, setPromoForm] = useState({
@@ -30,6 +31,9 @@ function SellerPage() {
     minimumSubtotal: "",
     expiresAt: "",
     usageLimit: "",
+    appliesToType: "all",
+    appliesToCategories: [],
+    appliesToProductIds: [],
   });
 
   useEffect(() => {
@@ -90,10 +94,36 @@ function SellerPage() {
     return () => unsubscribe();
   }, [user?.uid]);
 
+  useEffect(() => {
+    if (!user?.uid) return;
+
+    const q = query(collection(db, "products"), where("sellerId", "==", user.uid));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
+        }));
+        setSellerProducts(list);
+      },
+      (error) => {
+        console.error("Error loading seller products:", error);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user?.uid]);
+
   const pendingQuestions = useMemo(
     () => questions.filter((q) => !q.answerText),
     [questions]
   );
+
+  const sellerCategories = useMemo(() => {
+    return [...new Set(sellerProducts.map((p) => p.category).filter(Boolean))].sort();
+  }, [sellerProducts]);
 
   async function handleAnswer(questionId) {
     const answer = (replyInputs[questionId] || "").trim();
@@ -127,6 +157,24 @@ function SellerPage() {
     }
   }
 
+  function handleCategoryToggle(category) {
+    setPromoForm((prev) => ({
+      ...prev,
+      appliesToCategories: prev.appliesToCategories.includes(category)
+        ? prev.appliesToCategories.filter((c) => c !== category)
+        : [...prev.appliesToCategories, category],
+    }));
+  }
+
+  function handleProductToggle(productId) {
+    setPromoForm((prev) => ({
+      ...prev,
+      appliesToProductIds: prev.appliesToProductIds.includes(productId)
+        ? prev.appliesToProductIds.filter((id) => id !== productId)
+        : [...prev.appliesToProductIds, productId],
+    }));
+  }
+
   async function handleCreatePromo(e) {
     e.preventDefault();
 
@@ -151,6 +199,27 @@ function SellerPage() {
       return;
     }
 
+    if (!["all", "categories", "products"].includes(promoForm.appliesToType)) {
+      alert("Invalid promo scope.");
+      return;
+    }
+
+    if (
+      promoForm.appliesToType === "categories" &&
+      promoForm.appliesToCategories.length === 0
+    ) {
+      alert("Select at least one category.");
+      return;
+    }
+
+    if (
+      promoForm.appliesToType === "products" &&
+      promoForm.appliesToProductIds.length === 0
+    ) {
+      alert("Select at least one product.");
+      return;
+    }
+
     if (promoForm.type !== "shipping" && (!value || value <= 0)) {
       alert("Promo value must be greater than 0.");
       return;
@@ -167,11 +236,9 @@ function SellerPage() {
     }
 
     try {
-      const existing = await getDocs(
-        query(collection(db, "promoCodes"), where("code", "==", code))
-      );
+      const existing = await getDoc(doc(db, "promoCodes", code));
 
-      if (!existing.empty) {
+      if (existing.exists()) {
         alert("That promo code already exists.");
         return;
       }
@@ -196,6 +263,15 @@ function SellerPage() {
           : "",
         usageLimit,
         usageCount: 0,
+        appliesToType: promoForm.appliesToType,
+        appliesToCategories:
+          promoForm.appliesToType === "categories"
+            ? promoForm.appliesToCategories
+            : [],
+        appliesToProductIds:
+          promoForm.appliesToType === "products"
+            ? promoForm.appliesToProductIds
+            : [],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -207,6 +283,9 @@ function SellerPage() {
         minimumSubtotal: "",
         expiresAt: "",
         usageLimit: "",
+        appliesToType: "all",
+        appliesToCategories: [],
+        appliesToProductIds: [],
       });
 
       alert("Promo code submitted for admin approval.");
@@ -237,6 +316,26 @@ function SellerPage() {
     promo.usageLimit !== null &&
     promo.usageLimit !== undefined &&
     promo.usageCount >= promo.usageLimit;
+
+  const getPromoScopeText = (promo) => {
+    if (promo.appliesToType === "categories") {
+      return promo.appliesToCategories?.length
+        ? `Categories: ${promo.appliesToCategories.join(", ")}`
+        : "Categories";
+    }
+
+    if (promo.appliesToType === "products") {
+      const titles = sellerProducts
+        .filter((product) => promo.appliesToProductIds?.includes(product.id))
+        .map((product) => product.title);
+
+      return titles.length
+        ? `Products: ${titles.join(", ")}`
+        : "Specific products";
+    }
+
+    return "All your products";
+  };
 
   return (
     <>
@@ -356,7 +455,7 @@ function SellerPage() {
                   onChange={(e) =>
                     setPromoForm((prev) => ({ ...prev, type: e.target.value }))
                   }
-                  className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 bg-white"
+                  className="w-full rounded-2xl border border-[#E7EAF0] bg-white px-4 py-3"
                 >
                   <option value="percent">Percent</option>
                   <option value="fixed">Fixed Amount</option>
@@ -425,6 +524,77 @@ function SellerPage() {
               </div>
 
               <div className="md:col-span-2">
+                <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                  Applies To
+                </label>
+                <select
+                  value={promoForm.appliesToType}
+                  onChange={(e) =>
+                    setPromoForm((prev) => ({
+                      ...prev,
+                      appliesToType: e.target.value,
+                      appliesToCategories: [],
+                      appliesToProductIds: [],
+                    }))
+                  }
+                  className="w-full rounded-2xl border border-[#E7EAF0] bg-white px-4 py-3"
+                >
+                  <option value="all">All Your Products</option>
+                  <option value="categories">Specific Categories</option>
+                  <option value="products">Specific Products</option>
+                </select>
+              </div>
+
+              {promoForm.appliesToType === "categories" && (
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-[#5F728B]">
+                    Select Categories
+                  </label>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {sellerCategories.map((category) => (
+                      <label
+                        key={category}
+                        className="flex items-center gap-2 rounded-2xl border border-[#E7EAF0] bg-[#FFF9FC] px-4 py-3"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={promoForm.appliesToCategories.includes(category)}
+                          onChange={() => handleCategoryToggle(category)}
+                        />
+                        <span className="text-sm text-[#24324A]">{category}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {promoForm.appliesToType === "products" && (
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-[#5F728B]">
+                    Select Products
+                  </label>
+                  <div className="grid grid-cols-1 gap-2">
+                    {sellerProducts.map((product) => (
+                      <label
+                        key={product.id}
+                        className="flex items-center gap-2 rounded-2xl border border-[#E7EAF0] bg-[#FFF9FC] px-4 py-3"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={promoForm.appliesToProductIds.includes(product.id)}
+                          onChange={() => handleProductToggle(product.id)}
+                        />
+                        <span className="text-sm text-[#24324A]">
+                          {product.title}{" "}
+                          <span className="text-[#8CA0B8]">({product.category || "No category"})</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="md:col-span-2">
                 <button
                   type="submit"
                   className="rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
@@ -482,6 +652,9 @@ function SellerPage() {
 
                         <p className="mt-2 text-sm text-[#6F829A]">
                           Type: {promo.type} | Value: {promo.type === "shipping" ? "Free Shipping" : promo.value}
+                        </p>
+                        <p className="mt-1 text-sm text-[#6F829A]">
+                          Scope: {getPromoScopeText(promo)}
                         </p>
                         <p className="mt-1 text-sm text-[#6F829A]">
                           Minimum subtotal: ${Number(promo.minimumSubtotal || 0).toFixed(2)}

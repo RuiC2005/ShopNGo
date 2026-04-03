@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import UserPage from "./pages/UserPage";
 import AdminPage from "./pages/AdminPage";
+import DealsPage from "./pages/DealsPage";
 import ProductCreation from "./pages/ProductCreation";
 import EditProduct from "./pages/EditProduct";
 import RegisterUser from "./pages/RegisterUser";
@@ -35,6 +36,7 @@ function App() {
         <Route path="/saved" element={<SavedPage />} />
         <Route path="/payment" element={<PaymentPage />} />
         <Route path="/addresses" element={<AddressesPage />} />
+        <Route path="/deals" element={<DealsPage />} />
 
         <Route
           path="/admin"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCart } from "../contexts/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -45,7 +45,6 @@ function CheckoutPage() {
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState("");
-  const [discount, setDiscount] = useState(0);
 
   const shippingOptions = {
     standard: {
@@ -70,7 +69,58 @@ function CheckoutPage() {
     subtotal >= 50 && selectedShipping === "standard"
       ? 0
       : shippingOptions[selectedShipping].price;
-  const tax = subtotal * 0.08;
+
+  const getEligibleItems = (promo) => {
+    if (!promo) return [];
+
+    if (promo.appliesToType === "categories") {
+      return cartItems.filter((item) =>
+        promo.appliesToCategories?.includes(item.category)
+      );
+    }
+
+    if (promo.appliesToType === "products") {
+      return cartItems.filter((item) =>
+        promo.appliesToProductIds?.includes(item.id)
+      );
+    }
+
+    return cartItems;
+  };
+
+  const eligibleItems = useMemo(
+    () => getEligibleItems(appliedPromo),
+    [appliedPromo, cartItems]
+  );
+
+  const eligibleSubtotal = useMemo(
+    () =>
+      eligibleItems.reduce(
+        (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      ),
+    [eligibleItems]
+  );
+
+  const discount = useMemo(() => {
+    if (!appliedPromo) return 0;
+
+    if (appliedPromo.type === "percent") {
+      return eligibleSubtotal * (Number(appliedPromo.value || 0) / 100);
+    }
+
+    if (appliedPromo.type === "fixed") {
+      return Math.min(Number(appliedPromo.value || 0), eligibleSubtotal);
+    }
+
+    if (appliedPromo.type === "shipping") {
+      return shipping;
+    }
+
+    return 0;
+  }, [appliedPromo, eligibleSubtotal, shipping]);
+
+  const tax = Math.max(0, subtotal - discount) * 0.08;
   const finalTotal = Math.max(0, subtotal + shipping + tax - discount);
 
   useEffect(() => {
@@ -214,25 +264,17 @@ function CheckoutPage() {
       return `Minimum purchase is $${Number(promo.minimumSubtotal || 0).toFixed(2)}`;
     }
 
+    const eligible = getEligibleItems(promo);
+    const eligibleAmount = eligible.reduce(
+      (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+      0
+    );
+
+    if (eligible.length === 0 || eligibleAmount <= 0) {
+      return "This promo code does not apply to any items in your cart.";
+    }
+
     return "";
-  };
-
-  const calculateDiscount = (promo) => {
-    if (!promo) return 0;
-
-    if (promo.type === "percent") {
-      return subtotal * (Number(promo.value || 0) / 100);
-    }
-
-    if (promo.type === "fixed") {
-      return Number(promo.value || 0);
-    }
-
-    if (promo.type === "shipping") {
-      return shipping;
-    }
-
-    return 0;
   };
 
   const handleApplyPromo = async () => {
@@ -250,7 +292,6 @@ function CheckoutPage() {
       if (!promoSnap.exists()) {
         setPromoError("Invalid promo code.");
         setAppliedPromo(null);
-        setDiscount(0);
         return;
       }
 
@@ -260,14 +301,10 @@ function CheckoutPage() {
       if (validationMessage) {
         setPromoError(validationMessage);
         setAppliedPromo(null);
-        setDiscount(0);
         return;
       }
 
-      const discountValue = calculateDiscount(promo);
-
       setAppliedPromo({ id: promoSnap.id, ...promo });
-      setDiscount(discountValue);
       setPromoError("");
     } catch (err) {
       console.error(err);
@@ -315,8 +352,6 @@ function CheckoutPage() {
     }
 
     try {
-      let latestPromoData = null;
-
       if (appliedPromo?.code) {
         const promoRef = doc(db, "promoCodes", appliedPromo.code);
         const promoSnap = await getDoc(promoRef);
@@ -327,13 +362,12 @@ function CheckoutPage() {
           return;
         }
 
-        latestPromoData = promoSnap.data();
+        const latestPromoData = promoSnap.data();
         const validationMessage = validatePromo(latestPromoData);
 
         if (validationMessage) {
           alert(validationMessage);
           setAppliedPromo(null);
-          setDiscount(0);
           setPromoError(validationMessage);
           setIsProcessing(false);
           return;
@@ -376,6 +410,7 @@ function CheckoutPage() {
         items: cartItems.map((item) => ({
           id: item.id,
           title: item.title,
+          category: item.category || "",
           price: item.price,
           quantity: item.quantity,
           images: item.images || [],
@@ -393,6 +428,7 @@ function CheckoutPage() {
         createdAt: new Date().toISOString(),
         promoCode: appliedPromo ? appliedPromo.code : "",
         discountAmount: discount,
+        discountEligibleSubtotal: eligibleSubtotal,
       };
 
       await addDoc(collection(db, "orders"), orderData);
@@ -850,9 +886,14 @@ function CheckoutPage() {
                 )}
 
                 {appliedPromo && (
-                  <p className="mt-3 text-sm font-medium text-green-600">
-                    Applied: {appliedPromo.code}
-                  </p>
+                  <>
+                    <p className="mt-3 text-sm font-medium text-green-600">
+                      Applied: {appliedPromo.code}
+                    </p>
+                    <p className="mt-2 text-sm text-[#6F829A]">
+                      Eligible subtotal: ${eligibleSubtotal.toFixed(2)}
+                    </p>
+                  </>
                 )}
 
                 {appliedPromo && (
@@ -860,7 +901,6 @@ function CheckoutPage() {
                     type="button"
                     onClick={() => {
                       setAppliedPromo(null);
-                      setDiscount(0);
                       setPromoCode("");
                       setPromoError("");
                     }}
@@ -877,40 +917,51 @@ function CheckoutPage() {
                 </h2>
 
                 <div className="mb-6 space-y-4">
-                  {cartItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex gap-3 rounded-2xl bg-[#FFF9FC] p-3"
-                    >
-                      <img
-                        src={
-                          item.images?.[0] ||
-                          "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23f3f4f6%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2212%22%20fill%3D%22%239ca3af%22%3ENo%20Image%3C%2Ftext%3E%3C%2Fsvg%3E"
-                        }
-                        alt={item.title}
-                        className="h-14 w-14 rounded-xl bg-white object-contain p-1"
-                      />
+                  {cartItems.map((item) => {
+                    const promoEligible =
+                      !appliedPromo ||
+                      eligibleItems.some((eligibleItem) => eligibleItem.id === item.id);
 
-                      <div className="flex-1">
-                        <h3 className="text-sm font-semibold text-[#24324A]">
-                          {item.title}
-                        </h3>
-                        <p className="text-sm text-[#6F829A]">
-                          Qty: {item.quantity}
-                        </p>
-                      </div>
-
-                      <span className="text-right text-sm">
-                        <PriceDisplay
-                          price={item.price}
-                          previousPrice={item.previousPrice}
-                          currentClassName="text-sm font-bold text-[#24324A]"
-                          oldClassName="text-xs font-semibold text-[#8CA0B8] line-through"
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex gap-3 rounded-2xl bg-[#FFF9FC] p-3"
+                      >
+                        <img
+                          src={
+                            item.images?.[0] ||
+                            "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23f3f4f6%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2212%22%20fill%3D%22%239ca3af%22%3ENo%20Image%3C%2Ftext%3E%3C%2Fsvg%3E"
+                          }
+                          alt={item.title}
+                          className="h-14 w-14 rounded-xl bg-white object-contain p-1"
                         />
-                        <span className="ml-1 text-[#6F829A]">x {item.quantity}</span>
-                      </span>
-                    </div>
-                  ))}
+
+                        <div className="flex-1">
+                          <h3 className="text-sm font-semibold text-[#24324A]">
+                            {item.title}
+                          </h3>
+                          <p className="text-sm text-[#6F829A]">
+                            Qty: {item.quantity}
+                          </p>
+                          {appliedPromo && (
+                            <p className={`mt-1 text-xs font-semibold ${promoEligible ? "text-green-600" : "text-[#8CA0B8]"}`}>
+                              {promoEligible ? "Promo eligible" : "Promo does not apply"}
+                            </p>
+                          )}
+                        </div>
+
+                        <span className="text-right text-sm">
+                          <PriceDisplay
+                            price={item.price}
+                            previousPrice={item.previousPrice}
+                            currentClassName="text-sm font-bold text-[#24324A]"
+                            oldClassName="text-xs font-semibold text-[#8CA0B8] line-through"
+                          />
+                          <span className="ml-1 text-[#6F829A]">x {item.quantity}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="space-y-3 border-t border-[#F1E7EC] pt-4">

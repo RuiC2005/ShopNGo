@@ -12,6 +12,7 @@ import {
   serverTimestamp,
   getDoc,
   orderBy,
+  getDocs,
 } from "firebase/firestore";
 import { useAuthUser } from "../hooks/useAuthUser";
 
@@ -21,6 +22,7 @@ function AdminPage() {
   const [requests, setRequests] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [replyInputs, setReplyInputs] = useState({});
+  const [products, setProducts] = useState([]);
 
   const [promoCodes, setPromoCodes] = useState([]);
   const [promoForm, setPromoForm] = useState({
@@ -30,8 +32,10 @@ function AdminPage() {
     minimumSubtotal: "",
     expiresAt: "",
     usageLimit: "",
+    appliesToType: "all",
+    appliesToCategories: [],
+    appliesToProductIds: [],
   });
-
 
   useEffect(() => {
     const q = query(
@@ -101,6 +105,23 @@ function AdminPage() {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const snapshot = await getDocs(collection(db, "products"));
+        const list = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
+        }));
+        setProducts(list);
+      } catch (error) {
+        console.error("Error loading products:", error);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
   const pendingQuestions = useMemo(
     () => questions.filter((q) => !q.answerText),
     [questions]
@@ -110,6 +131,10 @@ function AdminPage() {
     () => promoCodes.filter((promo) => promo.status === "pending"),
     [promoCodes]
   );
+
+  const allCategories = useMemo(() => {
+    return [...new Set(products.map((p) => p.category).filter(Boolean))].sort();
+  }, [products]);
 
   async function approveRequest(request) {
     try {
@@ -175,6 +200,24 @@ function AdminPage() {
     }
   }
 
+  function handleCategoryToggle(category) {
+    setPromoForm((prev) => ({
+      ...prev,
+      appliesToCategories: prev.appliesToCategories.includes(category)
+        ? prev.appliesToCategories.filter((c) => c !== category)
+        : [...prev.appliesToCategories, category],
+    }));
+  }
+
+  function handleProductToggle(productId) {
+    setPromoForm((prev) => ({
+      ...prev,
+      appliesToProductIds: prev.appliesToProductIds.includes(productId)
+        ? prev.appliesToProductIds.filter((id) => id !== productId)
+        : [...prev.appliesToProductIds, productId],
+    }));
+  }
+
   async function handleCreatePromo(e) {
     e.preventDefault();
 
@@ -196,6 +239,27 @@ function AdminPage() {
 
     if (!["percent", "fixed", "shipping"].includes(promoForm.type)) {
       alert("Invalid promo type.");
+      return;
+    }
+
+    if (!["all", "categories", "products"].includes(promoForm.appliesToType)) {
+      alert("Invalid promo scope.");
+      return;
+    }
+
+    if (
+      promoForm.appliesToType === "categories" &&
+      promoForm.appliesToCategories.length === 0
+    ) {
+      alert("Select at least one category.");
+      return;
+    }
+
+    if (
+      promoForm.appliesToType === "products" &&
+      promoForm.appliesToProductIds.length === 0
+    ) {
+      alert("Select at least one product.");
       return;
     }
 
@@ -222,30 +286,6 @@ function AdminPage() {
         return;
       }
 
-      console.log("admin uid:", user?.uid);
-      console.log("admin email:", user?.email);
-      console.log("promo doc id:", code);
-      console.log("promo payload:", {
-        code,
-        type: promoForm.type,
-        value: promoForm.type === "shipping" ? 0 : value,
-        minimumSubtotal,
-        active: true,
-        status: "approved",
-        createdByUid: user.uid,
-        createdByEmail: user.email,
-        createdByRole: "admin",
-        ownerUid: user.uid,
-        ownerEmail: user.email,
-        approvedByUid: user.uid,
-        approvedByEmail: user.email,
-        expiresAt: promoForm.expiresAt
-          ? new Date(`${promoForm.expiresAt}T23:59:59`).toISOString()
-          : "",
-        usageLimit,
-        usageCount: 0,
-      });
-
       await setDoc(doc(db, "promoCodes", code), {
         code,
         type: promoForm.type,
@@ -266,6 +306,15 @@ function AdminPage() {
           : "",
         usageLimit,
         usageCount: 0,
+        appliesToType: promoForm.appliesToType,
+        appliesToCategories:
+          promoForm.appliesToType === "categories"
+            ? promoForm.appliesToCategories
+            : [],
+        appliesToProductIds:
+          promoForm.appliesToType === "products"
+            ? promoForm.appliesToProductIds
+            : [],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -277,6 +326,9 @@ function AdminPage() {
         minimumSubtotal: "",
         expiresAt: "",
         usageLimit: "",
+        appliesToType: "all",
+        appliesToCategories: [],
+        appliesToProductIds: [],
       });
 
       alert("Promo code created.");
@@ -338,6 +390,26 @@ function AdminPage() {
     promo.usageLimit !== undefined &&
     promo.usageCount >= promo.usageLimit;
 
+  const getPromoScopeText = (promo) => {
+    if (promo.appliesToType === "categories") {
+      return promo.appliesToCategories?.length
+        ? `Categories: ${promo.appliesToCategories.join(", ")}`
+        : "Categories";
+    }
+
+    if (promo.appliesToType === "products") {
+      const titles = products
+        .filter((product) => promo.appliesToProductIds?.includes(product.id))
+        .map((product) => product.title);
+
+      return titles.length
+        ? `Products: ${titles.join(", ")}`
+        : "Specific products";
+    }
+
+    return "All products";
+  };
+
   return (
     <>
       <Navbar />
@@ -352,6 +424,7 @@ function AdminPage() {
               Manage seller requests, promo codes, and answer questions for any product.
             </p>
           </div>
+
           <div className="mb-12">
             <h2 className="mb-4 text-2xl font-bold text-[#24324A]">
               Seller Requests
@@ -407,7 +480,7 @@ function AdminPage() {
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-[#24324A]">Create Promo Code</h2>
               <p className="mt-2 text-[#6F829A]">
-                Admin promo codes go live immediately and can use expiration dates or usage limits.
+                Admin promo codes go live immediately and can target all products, categories, or specific products.
               </p>
             </div>
 
@@ -436,7 +509,7 @@ function AdminPage() {
                   onChange={(e) =>
                     setPromoForm((prev) => ({ ...prev, type: e.target.value }))
                   }
-                  className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 bg-white"
+                  className="w-full rounded-2xl border border-[#E7EAF0] bg-white px-4 py-3"
                 >
                   <option value="percent">Percent</option>
                   <option value="fixed">Fixed Amount</option>
@@ -454,7 +527,13 @@ function AdminPage() {
                   onChange={(e) =>
                     setPromoForm((prev) => ({ ...prev, value: e.target.value }))
                   }
-                  placeholder={promoForm.type === "percent" ? "10" : promoForm.type === "fixed" ? "5" : "0"}
+                  placeholder={
+                    promoForm.type === "percent"
+                      ? "10"
+                      : promoForm.type === "fixed"
+                      ? "5"
+                      : "0"
+                  }
                   disabled={promoForm.type === "shipping"}
                   className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 disabled:bg-[#F8F8F8]"
                 />
@@ -505,6 +584,77 @@ function AdminPage() {
               </div>
 
               <div className="md:col-span-2">
+                <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                  Applies To
+                </label>
+                <select
+                  value={promoForm.appliesToType}
+                  onChange={(e) =>
+                    setPromoForm((prev) => ({
+                      ...prev,
+                      appliesToType: e.target.value,
+                      appliesToCategories: [],
+                      appliesToProductIds: [],
+                    }))
+                  }
+                  className="w-full rounded-2xl border border-[#E7EAF0] bg-white px-4 py-3"
+                >
+                  <option value="all">All Products</option>
+                  <option value="categories">Specific Categories</option>
+                  <option value="products">Specific Products</option>
+                </select>
+              </div>
+
+              {promoForm.appliesToType === "categories" && (
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-[#5F728B]">
+                    Select Categories
+                  </label>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {allCategories.map((category) => (
+                      <label
+                        key={category}
+                        className="flex items-center gap-2 rounded-2xl border border-[#E7EAF0] bg-[#FFF9FC] px-4 py-3"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={promoForm.appliesToCategories.includes(category)}
+                          onChange={() => handleCategoryToggle(category)}
+                        />
+                        <span className="text-sm text-[#24324A]">{category}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {promoForm.appliesToType === "products" && (
+                <div className="md:col-span-2">
+                  <label className="mb-2 block text-sm font-medium text-[#5F728B]">
+                    Select Products
+                  </label>
+                  <div className="grid grid-cols-1 gap-2">
+                    {products.map((product) => (
+                      <label
+                        key={product.id}
+                        className="flex items-center gap-2 rounded-2xl border border-[#E7EAF0] bg-[#FFF9FC] px-4 py-3"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={promoForm.appliesToProductIds.includes(product.id)}
+                          onChange={() => handleProductToggle(product.id)}
+                        />
+                        <span className="text-sm text-[#24324A]">
+                          {product.title}{" "}
+                          <span className="text-[#8CA0B8]">({product.category || "No category"})</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="md:col-span-2">
                 <button
                   type="submit"
                   className="rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
@@ -542,6 +692,9 @@ function AdminPage() {
                         </p>
                         <p className="mt-1 text-sm text-[#6F829A]">
                           Type: {promo.type} | Value: {promo.type === "shipping" ? "Free Shipping" : promo.value}
+                        </p>
+                        <p className="mt-1 text-sm text-[#6F829A]">
+                          Scope: {getPromoScopeText(promo)}
                         </p>
                         <p className="mt-1 text-sm text-[#6F829A]">
                           Minimum subtotal: ${Number(promo.minimumSubtotal || 0).toFixed(2)}
@@ -625,6 +778,9 @@ function AdminPage() {
                         </p>
                         <p className="mt-1 text-sm text-[#6F829A]">
                           Type: {promo.type} | Value: {promo.type === "shipping" ? "Free Shipping" : promo.value}
+                        </p>
+                        <p className="mt-1 text-sm text-[#6F829A]">
+                          Scope: {getPromoScopeText(promo)}
                         </p>
                         <p className="mt-1 text-sm text-[#6F829A]">
                           Minimum subtotal: ${Number(promo.minimumSubtotal || 0).toFixed(2)}

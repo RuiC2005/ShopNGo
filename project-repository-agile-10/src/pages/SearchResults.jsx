@@ -24,10 +24,25 @@ function SearchResults() {
   const { addToCart } = useCart();
   const { compareItems, addToCompare, isInCompare, maxCompareItems } = useCompare();
   const navigate = useNavigate();
+  const location = useLocation();
+
   const compareLockedCategory = compareItems[0]?.category || null;
   const compareSlotsLeft = Math.max(0, maxCompareItems - compareItems.length);
 
-  const query = new URLSearchParams(useLocation().search).get("q") || "";
+  const searchParams = new URLSearchParams(location.search);
+  const queryText = searchParams.get("q") || "";
+  const promoCode = searchParams.get("promo") || "";
+  const promoCategory = searchParams.get("category") || "";
+  const promoProductIds = (searchParams.get("productIds") || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  useEffect(() => {
+    if (promoCategory) {
+      setSelectedCategory(promoCategory);
+    }
+  }, [promoCategory]);
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
@@ -128,13 +143,25 @@ function SearchResults() {
   };
 
   const filteredResults = useMemo(() => {
-    let filtered = products.filter(
-      (product) =>
-        product.title?.toLowerCase().includes(query.toLowerCase()) ||
-        product.description?.toLowerCase().includes(query.toLowerCase()) ||
-        product.brand?.toLowerCase().includes(query.toLowerCase()) ||
-        product.category?.toLowerCase().includes(query.toLowerCase())
-    );
+    let filtered = [...products];
+
+    if (promoProductIds.length > 0) {
+      filtered = filtered.filter((product) => promoProductIds.includes(product.id));
+    } else if (promoCategory) {
+      filtered = filtered.filter(
+        (product) =>
+          String(product.category || "").toLowerCase() ===
+          promoCategory.toLowerCase()
+      );
+    } else if (queryText) {
+      filtered = filtered.filter(
+        (product) =>
+          product.title?.toLowerCase().includes(queryText.toLowerCase()) ||
+          product.description?.toLowerCase().includes(queryText.toLowerCase()) ||
+          product.brand?.toLowerCase().includes(queryText.toLowerCase()) ||
+          product.category?.toLowerCase().includes(queryText.toLowerCase())
+      );
+    }
 
     if (selectedCategory && selectedCategory !== "All") {
       filtered = filtered.filter((product) =>
@@ -180,7 +207,9 @@ function SearchResults() {
     return filtered;
   }, [
     products,
-    query,
+    queryText,
+    promoCategory,
+    promoProductIds,
     selectedCategory,
     selectedColor,
     minPrice,
@@ -191,6 +220,20 @@ function SearchResults() {
     reviewStats,
   ]);
 
+  const pageTitle = promoCode
+    ? `Eligible Items for ${promoCode}`
+    : `Search Results for "${queryText}"`;
+
+  const pageSubtitle = promoCode
+    ? promoCategory
+      ? `Showing items in ${promoCategory} for this promo.`
+      : promoProductIds.length > 0
+      ? "Showing products eligible for this promo."
+      : "Showing items eligible for this promo."
+    : compareItems.length === 0
+    ? "Compare up to 2 products from the same category."
+    : `Compare locked to ${compareLockedCategory || "this"} category • ${compareSlotsLeft} slot${compareSlotsLeft === 1 ? "" : "s"} left`;
+
   return (
     <>
       <Navbar />
@@ -200,21 +243,28 @@ function SearchResults() {
           <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="m-0 text-2xl font-bold text-[#24324A]">
-                Search Results for &quot;{query}&quot;
+                {pageTitle}
               </h2>
               <p className="mt-2 text-sm font-semibold text-[#5F728B]">
-                {compareItems.length === 0
-                  ? "Compare up to 2 products from the same category."
-                  : `Compare locked to ${compareLockedCategory || "this"} category • ${compareSlotsLeft} slot${compareSlotsLeft === 1 ? "" : "s"} left`}
+                {pageSubtitle}
               </p>
             </div>
 
-            <button
-              onClick={() => navigate("/compare")}
-              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#EEF7FF]"
-            >
-              Compare ({compareItems.length})
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => navigate("/ShopNGo/home")}
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#EEF7FF]"
+              >
+                Back Home
+              </button>
+
+              <button
+                onClick={() => navigate("/compare")}
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#EEF7FF]"
+              >
+                Compare ({compareItems.length})
+              </button>
+            </div>
           </div>
 
           <ProductBrowserControls
@@ -239,10 +289,10 @@ function SearchResults() {
           {filteredResults.length === 0 ? (
             <div className="rounded-[28px] border border-dashed border-[#E5D8E1] bg-white/90 p-16 text-center">
               <h3 className="mb-2 text-xl font-bold text-[#24324A]">
-                No products found matching your search.
+                No products found.
               </h3>
               <p className="m-0 text-[#6F829A]">
-                Try using different keywords or filters.
+                Try different filters or another promo.
               </p>
             </div>
           ) : (
@@ -325,10 +375,10 @@ function SearchResults() {
                       {alreadyInCompare
                         ? "Added to Compare"
                         : compareFull
-                          ? "Compare list full"
+                        ? "Compare list full"
                         : wrongCategory
-                          ? `Only ${compareLockedCategory || "matching"} category`
-                            : "Add to Compare"}
+                        ? `Only ${compareLockedCategory || "matching"} category`
+                        : "Add to Compare"}
                     </button>
 
                     <button
