@@ -12,6 +12,8 @@ import {
   query,
   doc,
   getDoc,
+  updateDoc,
+  increment,
 } from "firebase/firestore";
 
 function CheckoutPage() {
@@ -185,6 +187,94 @@ function CheckoutPage() {
     return null;
   };
 
+  const validatePromo = (promo) => {
+    if (!promo) return "Invalid promo code.";
+
+    if (promo.status !== "approved") {
+      return "Promo code is not approved yet.";
+    }
+
+    if (!promo.active) {
+      return "Promo code is not active.";
+    }
+
+    if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) {
+      return "Promo code has expired.";
+    }
+
+    if (
+      promo.usageLimit !== null &&
+      promo.usageLimit !== undefined &&
+      promo.usageCount >= promo.usageLimit
+    ) {
+      return "Promo code has reached its usage limit.";
+    }
+
+    if (subtotal < Number(promo.minimumSubtotal || 0)) {
+      return `Minimum purchase is $${Number(promo.minimumSubtotal || 0).toFixed(2)}`;
+    }
+
+    return "";
+  };
+
+  const calculateDiscount = (promo) => {
+    if (!promo) return 0;
+
+    if (promo.type === "percent") {
+      return subtotal * (Number(promo.value || 0) / 100);
+    }
+
+    if (promo.type === "fixed") {
+      return Number(promo.value || 0);
+    }
+
+    if (promo.type === "shipping") {
+      return shipping;
+    }
+
+    return 0;
+  };
+
+  const handleApplyPromo = async () => {
+    const code = promoCode.trim().toUpperCase();
+
+    if (!code) {
+      setPromoError("Please enter a promo code.");
+      return;
+    }
+
+    try {
+      const promoRef = doc(db, "promoCodes", code);
+      const promoSnap = await getDoc(promoRef);
+
+      if (!promoSnap.exists()) {
+        setPromoError("Invalid promo code.");
+        setAppliedPromo(null);
+        setDiscount(0);
+        return;
+      }
+
+      const promo = promoSnap.data();
+      const validationMessage = validatePromo(promo);
+
+      if (validationMessage) {
+        setPromoError(validationMessage);
+        setAppliedPromo(null);
+        setDiscount(0);
+        return;
+      }
+
+      const discountValue = calculateDiscount(promo);
+
+      setAppliedPromo({ id: promoSnap.id, ...promo });
+      setDiscount(discountValue);
+      setPromoError("");
+    } catch (err) {
+      console.error(err);
+      setPromoError("Error applying promo code.");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsProcessing(true);
@@ -225,6 +315,31 @@ function CheckoutPage() {
     }
 
     try {
+      let latestPromoData = null;
+
+      if (appliedPromo?.code) {
+        const promoRef = doc(db, "promoCodes", appliedPromo.code);
+        const promoSnap = await getDoc(promoRef);
+
+        if (!promoSnap.exists()) {
+          alert("The promo code no longer exists.");
+          setIsProcessing(false);
+          return;
+        }
+
+        latestPromoData = promoSnap.data();
+        const validationMessage = validatePromo(latestPromoData);
+
+        if (validationMessage) {
+          alert(validationMessage);
+          setAppliedPromo(null);
+          setDiscount(0);
+          setPromoError(validationMessage);
+          setIsProcessing(false);
+          return;
+        }
+      }
+
       const orderData = {
         userId: currentUser.uid,
         accountEmail: currentUser.email || "",
@@ -282,63 +397,20 @@ function CheckoutPage() {
 
       await addDoc(collection(db, "orders"), orderData);
 
+      if (appliedPromo?.code) {
+        await updateDoc(doc(db, "promoCodes", appliedPromo.code), {
+          usageCount: increment(1),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
       clearCart();
       navigate("/checkout-success");
     } catch (error) {
       console.error("Error saving order:", error);
-      alert(error.message);
+      alert(error.message || "There was an error placing the order.");
     } finally {
       setIsProcessing(false);
-    }
-  };
-
-  const handleApplyPromo = async () => {
-    const code = promoCode.trim().toUpperCase();
-
-    if (!code) {
-      setPromoError("Please enter a promo code.");
-      return;
-    }
-
-    try {
-      const promoRef = doc(db, "promoCodes", code);
-      const promoSnap = await getDoc(promoRef);
-
-      if (!promoSnap.exists()) {
-        setPromoError("Invalid promo code.");
-        setAppliedPromo(null);
-        setDiscount(0);
-        return;
-      }
-
-      const promo = promoSnap.data();
-
-      if (!promo.active) {
-        setPromoError("Promo code is not active.");
-        return;
-      }
-
-      if (subtotal < (promo.minimumSubtotal || 0)) {
-        setPromoError(`Minimum purchase is $${promo.minimumSubtotal}`);
-        return;
-      }
-
-      let discountValue = 0;
-
-      if (promo.type === "percent") {
-        discountValue = subtotal * (promo.value / 100);
-      } else if (promo.type === "fixed") {
-        discountValue = promo.value;
-      } else if (promo.type === "shipping") {
-        discountValue = shipping;
-      }
-
-      setAppliedPromo({ code, ...promo });
-      setDiscount(discountValue);
-      setPromoError("");
-    } catch (err) {
-      console.error(err);
-      setPromoError("Error applying promo code.");
     }
   };
 
@@ -783,17 +855,20 @@ function CheckoutPage() {
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAppliedPromo(null);
-                    setDiscount(0);
-                    setPromoCode("");
-                  }}
-                  className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
-                >
-                  Remove promo
-                </button>
+                {appliedPromo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedPromo(null);
+                      setDiscount(0);
+                      setPromoCode("");
+                      setPromoError("");
+                    }}
+                    className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
+                  >
+                    Remove promo
+                  </button>
+                )}
               </div>
 
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
