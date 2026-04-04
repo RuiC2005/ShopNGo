@@ -24,6 +24,7 @@ import PaymentPage from "./pages/PaymentPage";
 import AddressesPage from "./pages/AddressesPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { WishlistProvider } from "./contexts/WishlistContext";
+import ManageProductsPage from "./pages/ManageProductsPage";
 
 function App() {
   return (
@@ -111,6 +112,17 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/admin/manage-products"
+          element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+          <ManageProductsPage />
+          </ProtectedRoute>
+          }
+        />        
+
+
 
         <Route path="/product/:productId" element={<ProductDetailPage />} />
         <Route path="/search" element={<SearchResults />} />

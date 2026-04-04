@@ -86,7 +86,11 @@ function ProductCreation() {
       images: imageUrl ? [imageUrl] : [],
       variations,
       createdAt: serverTimestamp(),
+      status: "pending",
+      approvedAt: null,
+      approvedBy: null,
     });
+
     navigate("/sell");
   } catch (error) {
     console.error("Product creation failed:", error);
