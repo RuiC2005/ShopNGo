@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCart } from "../contexts/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -12,6 +12,8 @@ import {
   query,
   doc,
   getDoc,
+  updateDoc,
+  increment,
 } from "firebase/firestore";
 
 function CheckoutPage() {
@@ -43,7 +45,10 @@ function CheckoutPage() {
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState("");
-  const [discount, setDiscount] = useState(0);
+
+  const [giftCardCode, setGiftCardCode] = useState("");
+  const [appliedGiftCard, setAppliedGiftCard] = useState(null);
+  const [giftCardError, setGiftCardError] = useState("");
 
   const shippingOptions = {
     standard: {
@@ -68,8 +73,79 @@ function CheckoutPage() {
     subtotal >= 50 && selectedShipping === "standard"
       ? 0
       : shippingOptions[selectedShipping].price;
-  const tax = subtotal * 0.08;
+
+  const cartHasGiftCardProduct = cartItems.some((item) => item.isGiftCard);
+
+  const getEligibleItems = (promo) => {
+    if (!promo) return [];
+
+    if (promo.appliesToType === "categories") {
+      return cartItems.filter((item) =>
+        promo.appliesToCategories?.includes(item.category)
+      );
+    }
+
+    if (promo.appliesToType === "products") {
+      return cartItems.filter((item) =>
+        promo.appliesToProductIds?.includes(item.id)
+      );
+    }
+
+    return cartItems;
+  };
+
+  const eligibleItems = useMemo(
+    () => getEligibleItems(appliedPromo),
+    [appliedPromo, cartItems]
+  );
+
+  const eligibleSubtotal = useMemo(
+    () =>
+      eligibleItems.reduce(
+        (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      ),
+    [eligibleItems]
+  );
+
+  const discount = useMemo(() => {
+    if (!appliedPromo) return 0;
+
+    if (appliedPromo.type === "percent") {
+      return eligibleSubtotal * (Number(appliedPromo.value || 0) / 100);
+    }
+
+    if (appliedPromo.type === "fixed") {
+      return Math.min(Number(appliedPromo.value || 0), eligibleSubtotal);
+    }
+
+    if (appliedPromo.type === "shipping") {
+      return shipping;
+    }
+
+    return 0;
+  }, [appliedPromo, eligibleSubtotal, shipping]);
+
+  const totalBeforeGiftCard = Math.max(
+    0,
+    subtotal + shipping + Math.max(0, subtotal - discount) * 0.08 - discount
+  );
+
+  const giftCardAppliedAmount = useMemo(() => {
+    if (!appliedGiftCard) return 0;
+    return Math.min(
+      Number(appliedGiftCard.remainingAmount || 0),
+      totalBeforeGiftCard
+    );
+  }, [appliedGiftCard, totalBeforeGiftCard]);
+
+  const tax = Math.max(0, subtotal - discount) * 0.08;
   const finalTotal = Math.max(0, subtotal + shipping + tax - discount);
+  const paymentCardChargedAmount = Math.max(
+    0,
+    finalTotal - giftCardAppliedAmount
+  );
+  const needsPaymentMethod = paymentCardChargedAmount > 0;
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -185,111 +261,46 @@ function CheckoutPage() {
     return null;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsProcessing(true);
+  const validatePromo = (promo) => {
+    if (!promo) return "Invalid promo code.";
 
-    const currentUser = auth.currentUser;
-
-    if (!currentUser) {
-      alert("You must be logged in to place an order.");
-      setIsProcessing(false);
-      return;
+    if (promo.status !== "approved") {
+      return "Promo code is not approved yet.";
     }
 
-    const expParts = formData.expirationDate.split("/");
+    if (!promo.active) {
+      return "Promo code is not active.";
+    }
+
+    if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) {
+      return "Promo code has expired.";
+    }
 
     if (
-      expParts.length === 2 &&
-      expParts[0].length >= 2 &&
-      expParts[1].length >= 2
+      promo.usageLimit !== null &&
+      promo.usageLimit !== undefined &&
+      promo.usageCount >= promo.usageLimit
     ) {
-      const month = parseInt(expParts[0], 10);
-      const yearValue =
-        expParts[1].length === 2
-          ? parseInt(expParts[1], 10)
-          : parseInt(expParts[1].slice(-2), 10);
-
-      const isValidMonth = month >= 1 && month <= 12;
-      const isFuture = yearValue > 26 || (yearValue === 26 && month > 3);
-
-      if (!isValidMonth || !isFuture) {
-        alert("Expiration date must be a valid future date.");
-        setIsProcessing(false);
-        return;
-      }
-    } else {
-      alert("Invalid expiration date format. Please use MM/YY.");
-      setIsProcessing(false);
-      return;
+      return "Promo code has reached its usage limit.";
     }
 
-    try {
-      const orderData = {
-        userId: currentUser.uid,
-        accountEmail: currentUser.email || "",
-        customerInfo: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          email: formData.email,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          zipCode: formData.zipCode,
-        },
-        paymentInfo: selectedPaymentMethod
-          ? {
-              savedPaymentMethodId: selectedPaymentMethod.id,
-              cardholderName: selectedPaymentMethod.cardholderName || "",
-              last4: selectedPaymentMethod.last4 || "",
-              brand:
-                selectedPaymentMethod.brand ||
-                selectedPaymentMethod.type ||
-                "Card",
-              expiry: selectedPaymentMethod.expiry || "",
-              type: selectedPaymentMethod.type || "card",
-              label: selectedPaymentMethod.label || "",
-            }
-          : {
-              cardholderName: formData.cardName,
-              last4: formData.cardNumber.replace(/\D/g, "").slice(-4),
-              brand: "Card",
-              expiry: formData.expirationDate,
-              type: "manual",
-            },
-        items: cartItems.map((item) => ({
-          id: item.id,
-          title: item.title,
-          price: item.price,
-          quantity: item.quantity,
-          images: item.images || [],
-        })),
-        shippingOption: {
-          type: selectedShipping,
-          label: shippingOptions[selectedShipping].label,
-          description: shippingOptions[selectedShipping].description,
-          price: shippingOptions[selectedShipping].price,
-        },
-        subtotal,
-        shippingAmount: shipping,
-        taxAmount: tax,
-        totalAmount: finalTotal,
-        createdAt: new Date().toISOString(),
-        promoCode: appliedPromo ? appliedPromo.code : "",
-        discountAmount: discount,
-      };
-
-      await addDoc(collection(db, "orders"), orderData);
-
-      clearCart();
-      navigate("/checkout-success");
-    } catch (error) {
-      console.error("Error saving order:", error);
-      alert(error.message);
-    } finally {
-      setIsProcessing(false);
+    if (subtotal < Number(promo.minimumSubtotal || 0)) {
+      return `Minimum purchase is $${Number(
+        promo.minimumSubtotal || 0
+      ).toFixed(2)}`;
     }
+
+    const eligible = getEligibleItems(promo);
+    const eligibleAmount = eligible.reduce(
+      (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+      0
+    );
+
+    if (eligible.length === 0 || eligibleAmount <= 0) {
+      return "This promo code does not apply to any items in your cart.";
+    }
+
+    return "";
   };
 
   const handleApplyPromo = async () => {
@@ -307,38 +318,383 @@ function CheckoutPage() {
       if (!promoSnap.exists()) {
         setPromoError("Invalid promo code.");
         setAppliedPromo(null);
-        setDiscount(0);
         return;
       }
 
       const promo = promoSnap.data();
+      const validationMessage = validatePromo(promo);
 
-      if (!promo.active) {
-        setPromoError("Promo code is not active.");
+      if (validationMessage) {
+        setPromoError(validationMessage);
+        setAppliedPromo(null);
         return;
       }
 
-      if (subtotal < (promo.minimumSubtotal || 0)) {
-        setPromoError(`Minimum purchase is $${promo.minimumSubtotal}`);
-        return;
-      }
-
-      let discountValue = 0;
-
-      if (promo.type === "percent") {
-        discountValue = subtotal * (promo.value / 100);
-      } else if (promo.type === "fixed") {
-        discountValue = promo.value;
-      } else if (promo.type === "shipping") {
-        discountValue = shipping;
-      }
-
-      setAppliedPromo({ code, ...promo });
-      setDiscount(discountValue);
+      setAppliedPromo({ id: promoSnap.id, ...promo });
       setPromoError("");
     } catch (err) {
       console.error(err);
       setPromoError("Error applying promo code.");
+    }
+  };
+
+  const validateGiftCard = (giftCard) => {
+    if (!giftCard) return "Invalid gift card.";
+
+    if (cartHasGiftCardProduct) {
+      return "Gift cards cannot be used to buy gift card products.";
+    }
+
+    if (giftCard.status !== "active") {
+      return "Gift card is not active.";
+    }
+
+    if (giftCard.expiresAt && new Date(giftCard.expiresAt) < new Date()) {
+      return "Gift card has expired.";
+    }
+
+    if (Number(giftCard.remainingAmount || 0) <= 0) {
+      return "Gift card has no remaining balance.";
+    }
+
+    return "";
+  };
+
+  const handleApplyGiftCard = async () => {
+    const code = giftCardCode.trim().toUpperCase();
+
+    if (!code) {
+      setGiftCardError("Please enter a gift card code.");
+      return;
+    }
+
+    if (cartHasGiftCardProduct) {
+      setGiftCardError("Gift cards cannot be used to buy gift card products.");
+      return;
+    }
+
+    try {
+      const giftCardRef = doc(db, "giftCards", code);
+      const giftCardSnap = await getDoc(giftCardRef);
+
+      if (!giftCardSnap.exists()) {
+        setGiftCardError("Invalid gift card code.");
+        setAppliedGiftCard(null);
+        return;
+      }
+
+      const giftCard = giftCardSnap.data();
+      const validationMessage = validateGiftCard(giftCard);
+
+      if (validationMessage) {
+        setGiftCardError(validationMessage);
+        setAppliedGiftCard(null);
+        return;
+      }
+
+      setAppliedGiftCard({
+        id: giftCardSnap.id,
+        ...giftCard,
+      });
+      setGiftCardError("");
+    } catch (error) {
+      console.error(error);
+      setGiftCardError("Error applying gift card.");
+    }
+  };
+
+  const handleRemoveGiftCard = () => {
+    setAppliedGiftCard(null);
+    setGiftCardCode("");
+    setGiftCardError("");
+  };
+
+  const generateGiftCardCode = () => {
+    return `SHOP-${Math.random()
+      .toString(36)
+      .substring(2, 6)
+      .toUpperCase()}-${Math.random()
+      .toString(36)
+      .substring(2, 6)
+      .toUpperCase()}`;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsProcessing(true);
+
+    const currentUser = auth.currentUser;
+
+    if (!currentUser) {
+      alert("You must be logged in to place an order.");
+      setIsProcessing(false);
+      return;
+    }
+
+    if (appliedGiftCard && cartHasGiftCardProduct) {
+      alert("Gift cards cannot be used to buy gift card products.");
+      setIsProcessing(false);
+      return;
+    }
+
+    if (needsPaymentMethod) {
+      const expParts = formData.expirationDate.split("/");
+
+      if (
+        expParts.length === 2 &&
+        expParts[0].length >= 2 &&
+        expParts[1].length >= 2
+      ) {
+        const month = parseInt(expParts[0], 10);
+        const yearValue =
+          expParts[1].length === 2
+            ? parseInt(expParts[1], 10)
+            : parseInt(expParts[1].slice(-2), 10);
+
+        const isValidMonth = month >= 1 && month <= 12;
+        const isFuture = yearValue > 26 || (yearValue === 26 && month > 3);
+
+        if (!isValidMonth || !isFuture) {
+          alert("Expiration date must be a valid future date.");
+          setIsProcessing(false);
+          return;
+        }
+      } else if (!selectedPaymentMethod) {
+        alert("Invalid expiration date format. Please use MM/YY.");
+        setIsProcessing(false);
+        return;
+      }
+    }
+
+    try {
+      if (appliedPromo?.code) {
+        const promoRef = doc(db, "promoCodes", appliedPromo.code);
+        const promoSnap = await getDoc(promoRef);
+
+        if (!promoSnap.exists()) {
+          alert("The promo code no longer exists.");
+          setIsProcessing(false);
+          return;
+        }
+
+        const latestPromoData = promoSnap.data();
+        const validationMessage = validatePromo(latestPromoData);
+
+        if (validationMessage) {
+          alert(validationMessage);
+          setAppliedPromo(null);
+          setPromoError(validationMessage);
+          setIsProcessing(false);
+          return;
+        }
+      }
+
+      let latestGiftCardData = null;
+
+      if (appliedGiftCard?.id) {
+        const giftCardRef = doc(db, "giftCards", appliedGiftCard.id);
+        const giftCardSnap = await getDoc(giftCardRef);
+
+        if (!giftCardSnap.exists()) {
+          alert("The gift card no longer exists.");
+          setAppliedGiftCard(null);
+          setGiftCardError("The gift card no longer exists.");
+          setIsProcessing(false);
+          return;
+        }
+
+        latestGiftCardData = {
+          id: giftCardSnap.id,
+          ...giftCardSnap.data(),
+        };
+
+        const validationMessage = validateGiftCard(latestGiftCardData);
+
+        if (validationMessage) {
+          alert(validationMessage);
+          setAppliedGiftCard(null);
+          setGiftCardError(validationMessage);
+          setIsProcessing(false);
+          return;
+        }
+      }
+
+      const latestGiftCardAppliedAmount = latestGiftCardData
+        ? Math.min(
+            Number(latestGiftCardData.remainingAmount || 0),
+            totalBeforeGiftCard
+          )
+        : 0;
+
+      const latestPaymentCardChargedAmount = Math.max(
+        0,
+        finalTotal - latestGiftCardAppliedAmount
+      );
+
+      const giftCardItems = cartItems.filter(
+        (item) => item.isGiftCard && Number(item.giftCardAmount || item.price) > 0
+      );
+
+      const issuedGiftCards = [];
+
+      for (const item of giftCardItems) {
+        const quantity = Number(item.quantity || 1);
+        const amount = Number(item.giftCardAmount || item.price || 0);
+        const expiresInDays = Number(item.giftCardExpiresInDays || 365);
+
+        for (let i = 0; i < quantity; i++) {
+          const code = generateGiftCardCode();
+          const expiresAt = new Date(
+            Date.now() + expiresInDays * 24 * 60 * 60 * 1000
+          ).toISOString();
+
+          issuedGiftCards.push({
+            code,
+            amount,
+            remainingAmount: amount,
+            expiresAt,
+            productTitle: item.title,
+            productId: item.id,
+          });
+        }
+      }
+
+      const orderData = {
+        userId: currentUser.uid,
+        accountEmail: currentUser.email || "",
+        customerInfo: {
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          email: formData.email,
+          phone: formData.phone,
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          zipCode: formData.zipCode,
+        },
+        paymentInfo:
+          latestPaymentCardChargedAmount > 0
+            ? selectedPaymentMethod
+              ? {
+                  savedPaymentMethodId: selectedPaymentMethod.id,
+                  cardholderName: selectedPaymentMethod.cardholderName || "",
+                  last4: selectedPaymentMethod.last4 || "",
+                  brand:
+                    selectedPaymentMethod.brand ||
+                    selectedPaymentMethod.type ||
+                    "Card",
+                  expiry: selectedPaymentMethod.expiry || "",
+                  type: selectedPaymentMethod.type || "card",
+                  label: selectedPaymentMethod.label || "",
+                }
+              : {
+                  cardholderName: formData.cardName,
+                  last4: formData.cardNumber.replace(/\D/g, "").slice(-4),
+                  brand: "Card",
+                  expiry: formData.expirationDate,
+                  type: "manual",
+                }
+            : {
+                type: "none",
+                label: "Gift card covered full total",
+              },
+        items: cartItems.map((item) => ({
+          id: item.id,
+          title: item.title,
+          category: item.category || "",
+          price: item.price,
+          quantity: item.quantity,
+          images: item.images || [],
+          isGiftCard: !!item.isGiftCard,
+          giftCardAmount: item.giftCardAmount || null,
+          giftCardExpiresInDays: item.giftCardExpiresInDays || null,
+        })),
+        shippingOption: {
+          type: selectedShipping,
+          label: shippingOptions[selectedShipping].label,
+          description: shippingOptions[selectedShipping].description,
+          price: shippingOptions[selectedShipping].price,
+        },
+        subtotal,
+        shippingAmount: shipping,
+        taxAmount: tax,
+        totalAmount: finalTotal,
+        createdAt: new Date().toISOString(),
+        promoCode: appliedPromo ? appliedPromo.code : "",
+        discountAmount: discount,
+        discountEligibleSubtotal: eligibleSubtotal,
+        giftCardCode: latestGiftCardData ? latestGiftCardData.code : "",
+        giftCardId: latestGiftCardData ? latestGiftCardData.id : "",
+        giftCardAppliedAmount: latestGiftCardAppliedAmount,
+        paymentCardChargedAmount: latestPaymentCardChargedAmount,
+        issuedGiftCards,
+      };
+
+      const orderRef = await addDoc(collection(db, "orders"), orderData);
+
+      if (appliedPromo?.code) {
+        await updateDoc(doc(db, "promoCodes", appliedPromo.code), {
+          usageCount: increment(1),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
+      if (latestGiftCardData) {
+        const newRemainingAmount = Math.max(
+          0,
+          Number(latestGiftCardData.remainingAmount || 0) -
+            latestGiftCardAppliedAmount
+        );
+
+        await updateDoc(doc(db, "giftCards", latestGiftCardData.id), {
+          remainingAmount: newRemainingAmount,
+          status: newRemainingAmount === 0 ? "used" : "active",
+          lastUsedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          lastOrderId: orderRef.id,
+        });
+      }
+
+      for (const card of issuedGiftCards) {
+        await addDoc(collection(db, "giftCards"), {
+          code: card.code,
+          productId: card.productId,
+          productTitle: card.productTitle,
+          orderId: orderRef.id,
+          originalAmount: card.amount,
+          remainingAmount: card.remainingAmount,
+          status: "active",
+          expiresAt: card.expiresAt,
+          purchaserUid: currentUser.uid,
+          purchaserEmail: currentUser.email || "",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          lastUsedAt: null,
+        });
+      }
+
+      clearCart();
+      navigate("/checkout-success", {
+        state: {
+          issuedGiftCards,
+          appliedGiftCardSummary: latestGiftCardData
+            ? {
+                code: latestGiftCardData.code,
+                appliedAmount: latestGiftCardAppliedAmount,
+                remainingAmount: Math.max(
+                  0,
+                  Number(latestGiftCardData.remainingAmount || 0) -
+                    latestGiftCardAppliedAmount
+                ),
+              }
+            : null,
+        },
+      });
+    } catch (error) {
+      console.error("Error saving order:", error);
+      alert(error.message || "There was an error placing the order.");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -507,6 +863,65 @@ function CheckoutPage() {
                 </div>
 
                 <div className="rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
+                  <h2 className="mb-4 text-xl font-bold text-[#24324A]">
+                    Gift Card
+                  </h2>
+
+                  {cartHasGiftCardProduct ? (
+                    <p className="text-sm text-[#D85E83]">
+                      Gift cards cannot be used to buy gift card products.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex gap-3">
+                        <input
+                          type="text"
+                          value={giftCardCode}
+                          onChange={(e) => setGiftCardCode(e.target.value.toUpperCase())}
+                          placeholder="Enter gift card code"
+                          className="flex-1 rounded-2xl border border-[#E7EAF0] px-4 py-3"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={handleApplyGiftCard}
+                          className="rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white hover:bg-[#67bced]"
+                        >
+                          Apply
+                        </button>
+                      </div>
+
+                      {giftCardError && (
+                        <p className="mt-3 text-sm text-red-500">{giftCardError}</p>
+                      )}
+
+                      {appliedGiftCard && (
+                        <>
+                          <p className="mt-3 text-sm font-medium text-green-600">
+                            Applied gift card: {appliedGiftCard.code}
+                          </p>
+                          <p className="mt-2 text-sm text-[#6F829A]">
+                            Remaining balance: $
+                            {Number(appliedGiftCard.remainingAmount || 0).toFixed(2)}
+                          </p>
+                          <p className="mt-1 text-sm text-[#6F829A]">
+                            This order will use: ${giftCardAppliedAmount.toFixed(2)}
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={handleRemoveGiftCard}
+                            className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
+                          >
+                            Remove gift card
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <div className="rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-xl font-bold text-[#24324A]">
                       Saved payment methods
@@ -607,99 +1022,107 @@ function CheckoutPage() {
                     Payment Information
                   </h2>
 
-                  {selectedPaymentMethod && (
-                    <div className="mb-4 rounded-2xl bg-[#FFF9FC] p-4">
-                      <p className="text-[#24324A]">
-                        Using saved method: {getMethodTitle(selectedPaymentMethod)}
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={handleUseDifferentCard}
-                        className="mt-3 rounded-full border border-[#D6336C] bg-[#FFE6EE] px-4 py-2 font-bold text-[#D6336C] transition-all hover:bg-[#D6336C] hover:text-white"
-                      >
-                        Use a Different Card
-                      </button>
+                  {!needsPaymentMethod ? (
+                    <div className="rounded-2xl bg-[#FFF9FC] p-4 text-[#24324A]">
+                      Gift card covers the full order total. No payment card is required.
                     </div>
+                  ) : (
+                    <>
+                      {selectedPaymentMethod && (
+                        <div className="mb-4 rounded-2xl bg-[#FFF9FC] p-4">
+                          <p className="text-[#24324A]">
+                            Using saved method: {getMethodTitle(selectedPaymentMethod)}
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={handleUseDifferentCard}
+                            className="mt-3 rounded-full border border-[#D6336C] bg-[#FFE6EE] px-4 py-2 font-bold text-[#D6336C] transition-all hover:bg-[#D6336C] hover:text-white"
+                          >
+                            Use a Different Card
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="space-y-4">
+                        <div>
+                          <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                            Card Number
+                          </label>
+                          <input
+                            type="text"
+                            name="cardNumber"
+                            value={formData.cardNumber}
+                            onChange={handleInputChange}
+                            placeholder="1234 5678 9012 3456"
+                            required={needsPaymentMethod}
+                            readOnly={!!selectedPaymentMethod}
+                            className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
+                              selectedPaymentMethod
+                                ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
+                                : ""
+                            }`}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                              Expiration Date
+                            </label>
+                            <input
+                              type="text"
+                              name="expirationDate"
+                              value={formData.expirationDate}
+                              onChange={handleInputChange}
+                              placeholder="MM/YY"
+                              required={needsPaymentMethod}
+                              readOnly={!!selectedPaymentMethod}
+                              className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
+                                selectedPaymentMethod
+                                  ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
+                                  : ""
+                              }`}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                              CVV
+                            </label>
+                            <input
+                              type="text"
+                              name="cvv"
+                              value={formData.cvv}
+                              onChange={handleInputChange}
+                              placeholder="123"
+                              required={needsPaymentMethod}
+                              className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-sm font-medium text-[#5F728B]">
+                            Name on Card
+                          </label>
+                          <input
+                            type="text"
+                            name="cardName"
+                            value={formData.cardName}
+                            onChange={handleInputChange}
+                            required={needsPaymentMethod}
+                            readOnly={!!selectedPaymentMethod}
+                            className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
+                              selectedPaymentMethod
+                                ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
+                                : ""
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </>
                   )}
-
-                  <div className="space-y-4">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
-                        Card Number
-                      </label>
-                      <input
-                        type="text"
-                        name="cardNumber"
-                        value={formData.cardNumber}
-                        onChange={handleInputChange}
-                        placeholder="1234 5678 9012 3456"
-                        required
-                        readOnly={!!selectedPaymentMethod}
-                        className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
-                          selectedPaymentMethod
-                            ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
-                            : ""
-                        }`}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="mb-1 block text-sm font-medium text-[#5F728B]">
-                          Expiration Date
-                        </label>
-                        <input
-                          type="text"
-                          name="expirationDate"
-                          value={formData.expirationDate}
-                          onChange={handleInputChange}
-                          placeholder="MM/YY"
-                          required
-                          readOnly={!!selectedPaymentMethod}
-                          className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
-                            selectedPaymentMethod
-                              ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
-                              : ""
-                          }`}
-                        />
-                      </div>
-
-                      <div>
-                        <label className="mb-1 block text-sm font-medium text-[#5F728B]">
-                          CVV
-                        </label>
-                        <input
-                          type="text"
-                          name="cvv"
-                          value={formData.cvv}
-                          onChange={handleInputChange}
-                          placeholder="123"
-                          required
-                          className="w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-[#5F728B]">
-                        Name on Card
-                      </label>
-                      <input
-                        type="text"
-                        name="cardName"
-                        value={formData.cardName}
-                        onChange={handleInputChange}
-                        required
-                        readOnly={!!selectedPaymentMethod}
-                        className={`w-full rounded-2xl border border-[#E7EAF0] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#BDE7FF] ${
-                          selectedPaymentMethod
-                            ? "cursor-not-allowed bg-[#F8F8F8] text-[#6F829A]"
-                            : ""
-                        }`}
-                      />
-                    </div>
-                  </div>
                 </div>
               </form>
             </div>
@@ -778,22 +1201,29 @@ function CheckoutPage() {
                 )}
 
                 {appliedPromo && (
-                  <p className="mt-3 text-sm font-medium text-green-600">
-                    Applied: {appliedPromo.code}
-                  </p>
+                  <>
+                    <p className="mt-3 text-sm font-medium text-green-600">
+                      Applied: {appliedPromo.code}
+                    </p>
+                    <p className="mt-2 text-sm text-[#6F829A]">
+                      Eligible subtotal: ${eligibleSubtotal.toFixed(2)}
+                    </p>
+                  </>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAppliedPromo(null);
-                    setDiscount(0);
-                    setPromoCode("");
-                  }}
-                  className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
-                >
-                  Remove promo
-                </button>
+                {appliedPromo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedPromo(null);
+                      setPromoCode("");
+                      setPromoError("");
+                    }}
+                    className="mt-4 rounded-full bg-[#7CC8F8] px-6 py-3 font-bold text-white hover:bg-[#67bced]"
+                  >
+                    Remove promo
+                  </button>
+                )}
               </div>
 
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
@@ -802,40 +1232,59 @@ function CheckoutPage() {
                 </h2>
 
                 <div className="mb-6 space-y-4">
-                  {cartItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex gap-3 rounded-2xl bg-[#FFF9FC] p-3"
-                    >
-                      <img
-                        src={
-                          item.images?.[0] ||
-                          "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23f3f4f6%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2212%22%20fill%3D%22%239ca3af%22%3ENo%20Image%3C%2Ftext%3E%3C%2Fsvg%3E"
-                        }
-                        alt={item.title}
-                        className="h-14 w-14 rounded-xl bg-white object-contain p-1"
-                      />
+                  {cartItems.map((item) => {
+                    const promoEligible =
+                      !appliedPromo ||
+                      eligibleItems.some((eligibleItem) => eligibleItem.id === item.id);
 
-                      <div className="flex-1">
-                        <h3 className="text-sm font-semibold text-[#24324A]">
-                          {item.title}
-                        </h3>
-                        <p className="text-sm text-[#6F829A]">
-                          Qty: {item.quantity}
-                        </p>
-                      </div>
-
-                      <span className="text-right text-sm">
-                        <PriceDisplay
-                          price={item.price}
-                          previousPrice={item.previousPrice}
-                          currentClassName="text-sm font-bold text-[#24324A]"
-                          oldClassName="text-xs font-semibold text-[#8CA0B8] line-through"
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex gap-3 rounded-2xl bg-[#FFF9FC] p-3"
+                      >
+                        <img
+                          src={
+                            item.images?.[0] ||
+                            "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23f3f4f6%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2212%22%20fill%3D%22%239ca3af%22%3ENo%20Image%3C%2Ftext%3E%3C%2Fsvg%3E"
+                          }
+                          alt={item.title}
+                          className="h-14 w-14 rounded-xl bg-white object-contain p-1"
                         />
-                        <span className="ml-1 text-[#6F829A]">x {item.quantity}</span>
-                      </span>
-                    </div>
-                  ))}
+
+                        <div className="flex-1">
+                          <h3 className="text-sm font-semibold text-[#24324A]">
+                            {item.title}
+                          </h3>
+                          <p className="text-sm text-[#6F829A]">
+                            Qty: {item.quantity}
+                          </p>
+                          {appliedPromo && (
+                            <p
+                              className={`mt-1 text-xs font-semibold ${
+                                promoEligible ? "text-green-600" : "text-[#8CA0B8]"
+                              }`}
+                            >
+                              {promoEligible
+                                ? "Promo eligible"
+                                : "Promo does not apply"}
+                            </p>
+                          )}
+                        </div>
+
+                        <span className="text-right text-sm">
+                          <PriceDisplay
+                            price={item.price}
+                            previousPrice={item.previousPrice}
+                            currentClassName="text-sm font-bold text-[#24324A]"
+                            oldClassName="text-xs font-semibold text-[#8CA0B8] line-through"
+                          />
+                          <span className="ml-1 text-[#6F829A]">
+                            x {item.quantity}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="space-y-3 border-t border-[#F1E7EC] pt-4">
@@ -861,9 +1310,21 @@ function CheckoutPage() {
                     </div>
                   )}
 
+                  {giftCardAppliedAmount > 0 && (
+                    <div className="flex justify-between text-green-600">
+                      <span>Gift Card</span>
+                      <span>- ${giftCardAppliedAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between border-t border-[#F1E7EC] pt-3 text-xl font-bold text-[#24324A]">
                     <span>Total</span>
                     <span>${finalTotal.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex justify-between text-[#6F829A]">
+                    <span>Amount charged to payment card</span>
+                    <span>${paymentCardChargedAmount.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -883,7 +1344,9 @@ function CheckoutPage() {
               >
                 {isProcessing
                   ? "Processing..."
-                  : `Complete Order - $${finalTotal.toFixed(2)}`}
+                  : `Complete Order - $${paymentCardChargedAmount.toFixed(
+                      2
+                    )} charged to card`}
               </button>
             </div>
           </div>

@@ -30,9 +30,10 @@ function Account() {
 
   const adminLinks = [
     { label: "My ShopNGo Account", to: "/user-account" },
+    { label: "Admin Dashboard", to: "/admin" },
     { label: "Manage Products", to: "/admin?tab=products" },
-    { label: "Manage Seller Requests", to: "/admin?tab=requests" },
-    { label: "Product Questions", to: "/admin?tab=questions" },
+    { label: "Gift Cards", to: "/admin/gift-cards" },
+    { label: "Promo Codes", to: "/admin/promo-codes" },
   ];
 
   let menuLinks = [];

@@ -8,6 +8,7 @@ import {
   FaUndo,
   FaHeadset,
   FaStar,
+  FaTag,
 } from "react-icons/fa";
 import { useCart } from "../contexts/CartContext";
 import ProductBrowserControls from "./ProductBrowserControls";
@@ -225,9 +226,12 @@ function BestDeals({
                 Shop Now
               </button>
 
-              <button className="rounded-full border border-white/70 bg-white px-7 py-3.5 font-bold text-[#24324A] shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all hover:-translate-y-0.5">
-                View Deals
-              </button>
+            <button
+              onClick={() => navigate("/deals")}
+              className="rounded-full border border-white/70 bg-white px-7 py-3.5 font-bold text-[#24324A] shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all hover:-translate-y-0.5"
+            >
+              View Deals
+            </button>
 
               <button
                 onClick={() => navigate("/compare")}
@@ -359,7 +363,7 @@ function BestDeals({
                     {product.category || "Featured"}
                   </p>
 
-                  <h3 className="mb-4 text-lg font-bold text-[#24324A]">
+                  <h3 className="mb-3 text-lg font-bold text-[#24324A]">
                     {product.title}
                   </h3>
 
@@ -390,10 +394,10 @@ function BestDeals({
                     {alreadyInCompare
                       ? "Added to Compare"
                       : compareFull
-                        ? "Compare list full"
+                      ? "Compare list full"
                       : wrongCategory
-                        ? `Only ${compareLockedCategory || "matching"} category`
-                          : "Add to Compare"}
+                      ? `Only ${compareLockedCategory || "matching"} category`
+                      : "Add to Compare"}
                   </button>
 
                   <button
