@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 function UserAccount() {
   const user = auth.currentUser;
-  const navigate = useNavigate(); // ✅ ADD THIS LINE
+  const navigate = useNavigate(); 
 
   if (!user) return <Navigate to="/register" replace />;
 
