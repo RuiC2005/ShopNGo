@@ -10,6 +10,8 @@ import {
   onSnapshot,
   orderBy,
   query,
+  where,
+  getDocs,
   doc,
   getDoc,
   updateDoc,
@@ -374,16 +376,22 @@ function CheckoutPage() {
     }
 
     try {
-      const giftCardRef = doc(db, "giftCards", code);
-      const giftCardSnap = await getDoc(giftCardRef);
+      const q = query(
+        collection(db, "giftCards"),
+        where("code", "==", code)
+      );
 
-      if (!giftCardSnap.exists()) {
+      const snapshot = await getDocs(q);
+
+      if (snapshot.empty) {
         setGiftCardError("Invalid gift card code.");
         setAppliedGiftCard(null);
         return;
       }
 
-      const giftCard = giftCardSnap.data();
+      const giftCardDoc = snapshot.docs[0];
+      const giftCard = giftCardDoc.data();
+
       const validationMessage = validateGiftCard(giftCard);
 
       if (validationMessage) {
@@ -393,7 +401,7 @@ function CheckoutPage() {
       }
 
       setAppliedGiftCard({
-        id: giftCardSnap.id,
+        id: giftCardDoc.id,
         ...giftCard,
       });
       setGiftCardError("");

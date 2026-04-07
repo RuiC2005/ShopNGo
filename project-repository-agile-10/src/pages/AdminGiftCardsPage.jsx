@@ -107,6 +107,7 @@ function AdminGiftCardsPage() {
         ],
         variations: [],
         createdAt: serverTimestamp(),
+        status: "pending",
         isGiftCard: true,
         giftCardAmount: amount,
         giftCardExpiresInDays: expiresInDays,
