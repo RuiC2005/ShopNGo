@@ -213,6 +213,30 @@ function AdminPage() {
 
             <div className="flex flex-wrap gap-3">
               <Link
+                to="/admin/users"
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
+              >
+                Users
+              </Link>
+              <Link
+                to="/admin/orders"
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
+              >
+                Orders
+              </Link>
+              <Link
+                to="/admin/reviews"
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
+              >
+                Reviews
+              </Link>
+              <Link
+                to="/admin/manage-products"
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
+              >
+                Products
+              </Link>
+              <Link
                 to="/admin/gift-cards"
                 className="rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white hover:bg-[#67bced]"
               >
