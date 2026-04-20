@@ -22,9 +22,14 @@ import ComparePage from "./pages/ComparePage";
 import SavedPage from "./pages/SavedPage";
 import PaymentPage from "./pages/PaymentPage";
 import AddressesPage from "./pages/AddressesPage";
+import SettingsPage from "./pages/SettingsPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { WishlistProvider } from "./contexts/WishlistContext";
 import ManageProductsPage from "./pages/ManageProductsPage";
+import AdminUsersPage from "./pages/AdminUsersPage";
+import AdminOrdersPage from "./pages/AdminOrdersPage";
+import AdminReviewsPage from "./pages/AdminReviewsPage";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
   return (
@@ -39,7 +44,9 @@ function App() {
         <Route path="/saved" element={<SavedPage />} />
         <Route path="/payment" element={<PaymentPage />} />
         <Route path="/addresses" element={<AddressesPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/deals" element={<DealsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
 
         <Route
           path="/admin"
@@ -54,7 +61,7 @@ function App() {
           path="/admin/gift-cards"
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
-              <AdminGiftCardsPage/>
+              <AdminGiftCardsPage />
             </ProtectedRoute>
           }
         />
@@ -63,7 +70,43 @@ function App() {
           path="/admin/promo-codes"
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
-              <AdminPromoCodesPage/>
+              <AdminPromoCodesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/manage-products"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <ManageProductsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminUsersPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/orders"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminOrdersPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/reviews"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminReviewsPage />
             </ProtectedRoute>
           }
         />
@@ -112,17 +155,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
-        <Route
-          path="/admin/manage-products"
-          element={
-          <ProtectedRoute allowedRoles={["admin"]}>
-          <ManageProductsPage />
-          </ProtectedRoute>
-          }
-        />        
-
-
 
         <Route path="/product/:productId" element={<ProductDetailPage />} />
         <Route path="/search" element={<SearchResults />} />

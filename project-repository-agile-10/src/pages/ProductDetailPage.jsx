@@ -80,10 +80,12 @@ function ProductDetailPage() {
     const unsubscribe = onSnapshot(
       reviewsQuery,
       (snapshot) => {
-        const list = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }));
+        const list = snapshot.docs
+          .map((docSnap) => ({
+            id: docSnap.id,
+            ...docSnap.data(),
+          }))
+          .filter((review) => (review.status || "visible") === "visible");
 
         list.sort((a, b) => {
           const aTime = a.createdAt?.seconds || 0;
@@ -182,6 +184,7 @@ function ProductDetailPage() {
         userId: user.uid,
         userEmail: user.email,
         createdAt: serverTimestamp(),
+        status: "visible",
       });
 
       setSelectedRating(5);
@@ -408,10 +411,10 @@ function ProductDetailPage() {
                   className={`rounded-full px-7 py-3.5 font-bold border transition-all duration-200 
                   focus:outline-none focus:ring-0 focus:ring-transparent 
                   ${
-                  inWishlist
-                  ? "bg-[#D6336C] border-[#D6336C] text-white"
-                  : "bg-[#FFE6EE] border-[#D6336C] text-[#D6336C] hover:bg-[#D6336C] hover:text-white hover:border-[#D6336C]"
-}`}
+                    inWishlist
+                      ? "bg-[#D6336C] border-[#D6336C] text-white"
+                      : "bg-[#FFE6EE] border-[#D6336C] text-[#D6336C] hover:bg-[#D6336C] hover:text-white hover:border-[#D6336C]"
+                  }`}
                 >
                   {inWishlist ? "♥ Remove from Wishlist" : "♡ Add to Wishlist"}
                 </button>
