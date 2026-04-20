@@ -11,7 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { useNavigate, useParams } from "react-router-dom";
-import { FaStar } from "react-icons/fa";
+import { FaStar, FaTimes, FaSearchPlus } from "react-icons/fa";
 import Navbar from "../components/Navbar";
 import { db } from "../firebase";
 import { useCart } from "../contexts/CartContext";
@@ -39,6 +39,11 @@ function ProductDetailPage() {
 
   const [replyInputs, setReplyInputs] = useState({});
 
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [showZoomModal, setShowZoomModal] = useState(false);
+  const [zoomPosition, setZoomPosition] = useState({ x: 50, y: 50 });
+  const [isZooming, setIsZooming] = useState(false);
+
   useEffect(() => {
     async function fetchProduct() {
       if (!productId) {
@@ -55,6 +60,7 @@ function ProductDetailPage() {
             id: snap.id,
             ...snap.data(),
           });
+          setSelectedImage(0);
         } else {
           setProduct(null);
         }
@@ -158,6 +164,30 @@ function ProductDetailPage() {
       user.uid === product.sellerId);
 
   const inWishlist = isInWishlist(product?.id);
+  const productImages = product?.images?.length ? product.images : [];
+
+  function handleOpenZoom(index = 0) {
+    setSelectedImage(index);
+    setShowZoomModal(true);
+    setZoomPosition({ x: 50, y: 50 });
+    setIsZooming(false);
+  }
+
+  function handleCloseZoom() {
+    setShowZoomModal(false);
+    setIsZooming(false);
+  }
+
+  function handleZoomMove(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+    setZoomPosition({
+      x: Math.min(Math.max(x, 0), 100),
+      y: Math.min(Math.max(y, 0), 100),
+    });
+  }
 
   async function handlePublishReview() {
     if (!user) {
@@ -323,17 +353,50 @@ function ProductDetailPage() {
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="rounded-[30px] border border-white/70 bg-white/90 p-6 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
-              <div className="flex h-[420px] items-center justify-center rounded-[24px] bg-gradient-to-br from-[#F9FCFF] to-[#FFF7FA] p-6">
-                {product.images?.[0] ? (
-                  <img
-                    src={product.images[0]}
-                    alt={product.title || "Product"}
-                    className="h-full w-full object-contain"
-                  />
+              <div
+                className="group relative flex h-[420px] cursor-zoom-in items-center justify-center overflow-hidden rounded-[24px] bg-gradient-to-br from-[#F9FCFF] to-[#FFF7FA] p-6"
+                onClick={() => handleOpenZoom(selectedImage)}
+              >
+                {productImages[selectedImage] ? (
+                  <>
+                    <img
+                      src={productImages[selectedImage]}
+                      alt={product.title || "Product"}
+                      className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+
+                    <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-white/90 px-3 py-2 text-sm font-bold text-[#24324A] shadow-sm">
+                      <FaSearchPlus />
+                      Zoom
+                    </div>
+                  </>
                 ) : (
                   <div className="text-[#8CA0B8]">No image available</div>
                 )}
               </div>
+
+              {productImages.length > 1 && (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {productImages.map((image, index) => (
+                    <button
+                      key={`${image}-${index}`}
+                      type="button"
+                      onClick={() => setSelectedImage(index)}
+                      className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border p-2 transition-all ${
+                        selectedImage === index
+                          ? "border-[#7CC8F8] bg-[#F8FCFF]"
+                          : "border-[#E7ECF3] bg-white hover:bg-[#FFF9FC]"
+                      }`}
+                    >
+                      <img
+                        src={image}
+                        alt={`${product.title || "Product"} ${index + 1}`}
+                        className="h-full w-full object-contain"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="rounded-[30px] border border-white/70 bg-white/90 p-8 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
@@ -351,7 +414,8 @@ function ProductDetailPage() {
                   {reviewSummary.count ? reviewSummary.average.toFixed(1) : "0.0"}
                 </span>
                 <span className="text-[#6F829A]">
-                  ({reviewSummary.count} review{reviewSummary.count === 1 ? "" : "s"})
+                  ({reviewSummary.count} review
+                  {reviewSummary.count === 1 ? "" : "s"})
                 </span>
               </div>
 
@@ -408,15 +472,15 @@ function ProductDetailPage() {
                       addToWishlist(product);
                     }
                   }}
-                  className={`rounded-full px-7 py-3.5 font-bold border transition-all duration-200 
-                  focus:outline-none focus:ring-0 focus:ring-transparent 
-                  ${
+                  className={`rounded-full border px-7 py-3.5 font-bold transition-all duration-200 focus:outline-none focus:ring-0 focus:ring-transparent ${
                     inWishlist
-                      ? "bg-[#D6336C] border-[#D6336C] text-white"
-                      : "bg-[#FFE6EE] border-[#D6336C] text-[#D6336C] hover:bg-[#D6336C] hover:text-white hover:border-[#D6336C]"
+                      ? "border-[#D6336C] bg-[#D6336C] text-white"
+                      : "border-[#D6336C] bg-[#FFE6EE] text-[#D6336C] hover:border-[#D6336C] hover:bg-[#D6336C] hover:text-white"
                   }`}
                 >
-                  {inWishlist ? "♥ Remove from Wishlist" : "♡ Add to Wishlist"}
+                  {inWishlist
+                    ? "♥ Remove from Wishlist"
+                    : "♡ Add to Wishlist"}
                 </button>
               </div>
             </div>
@@ -485,7 +549,9 @@ function ProductDetailPage() {
                       >
                         <FaStar
                           className={
-                            value <= selectedRating ? "text-[#F5B940]" : "text-[#D6DEE8]"
+                            value <= selectedRating
+                              ? "text-[#F5B940]"
+                              : "text-[#D6DEE8]"
                           }
                         />
                       </button>
@@ -536,7 +602,9 @@ function ProductDetailPage() {
                           <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#8CA0B8]">
                             Answer
                           </p>
-                          <p className="mt-2 text-[#24324A]">{question.answerText}</p>
+                          <p className="mt-2 text-[#24324A]">
+                            {question.answerText}
+                          </p>
                           <p className="mt-2 text-sm text-[#8CA0B8]">
                             Responded by {question.answeredByRole || "team"}
                           </p>
@@ -600,6 +668,71 @@ function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {showZoomModal && productImages[selectedImage] && (
+  <div className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/70 p-6">
+    <div className="relative w-full max-w-6xl rounded-[32px] bg-white p-8 shadow-2xl">
+      <button
+        type="button"
+        onClick={handleCloseZoom}
+        className="absolute right-5 top-5 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#24324A] shadow-md hover:bg-[#FDECF3]"
+      >
+        <FaTimes />
+      </button>
+
+      <div className="rounded-[28px] bg-[#FFF9FC] p-6">
+        <div
+          className="relative flex h-[75vh] w-full items-center justify-center overflow-hidden rounded-[24px] bg-[#F8FAFC]"
+          onMouseEnter={() => setIsZooming(true)}
+          onMouseLeave={() => setIsZooming(false)}
+          onMouseMove={handleZoomMove}
+        >
+          <img
+            src={productImages[selectedImage]}
+            alt={product.title || "Product"}
+            className="max-h-full max-w-full object-contain select-none"
+            style={{
+              transform: isZooming ? "scale(1.8)" : "scale(1)",
+              transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+              transition: isZooming
+                ? "transform 0.08s ease"
+                : "transform 0.2s ease",
+              cursor: "zoom-in",
+            }}
+            draggable={false}
+          />
+
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm font-semibold text-white">
+            Hover to zoom
+          </div>
+        </div>
+
+        {productImages.length > 1 && (
+          <div className="mt-4 flex justify-center gap-3">
+            {productImages.map((image, index) => (
+              <button
+                key={`${image}-modal-${index}`}
+                type="button"
+                onClick={() => setSelectedImage(index)}
+                className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border p-2 ${
+                  selectedImage === index
+                    ? "border-[#7CC8F8] bg-white"
+                    : "border-[#E7ECF3] bg-white"
+                }`}
+              >
+                <img
+                  src={image}
+                  alt={`${product.title || "Product"} preview ${index + 1}`}
+                  className="h-full w-full object-contain"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+)}
     </>
   );
 }
