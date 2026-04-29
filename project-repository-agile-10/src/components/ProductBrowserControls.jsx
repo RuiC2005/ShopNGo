@@ -13,14 +13,12 @@ function ProductBrowserControls({
   setSelectedCategory,
   minRating,
   setMinRating,
-  inStockOnly,
-  setInStockOnly,
 }) {
   const categoryOptions = [
     "All",
     "Electronics",
     "Computers & Accessories",
-    "Phones & Tablets",,
+    "Phones & Tablets",
     "Shoes & Footwear",
     "Accessories",
     "Beauty & Personal Care",
@@ -36,7 +34,7 @@ function ProductBrowserControls({
     "Health & Wellness",
     "Tools & Hardware",
     "Video Games",
-    "Other"
+    "Other",
   ];
 
   const colorOptions = [
@@ -77,18 +75,6 @@ function ProductBrowserControls({
             className="rounded-full border border-[#E7ECF3] bg-[#F8FBFF] px-5 py-3 font-semibold text-[#24324A] transition-all hover:bg-[#DFF4FF]"
           >
             {showFilters ? "Hide Filters" : "Show Filters"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setInStockOnly((prev) => !prev)}
-            className={`rounded-full px-5 py-3 font-semibold transition-all ${
-              inStockOnly
-                ? "bg-[#24324A] text-white"
-                : "border border-[#E7ECF3] bg-white text-[#24324A] hover:bg-[#FDECF3]"
-            }`}
-          >
-            {inStockOnly ? "Availability: In Stock" : "Availability"}
           </button>
         </div>
       </div>

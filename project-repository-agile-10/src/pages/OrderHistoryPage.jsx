@@ -56,6 +56,38 @@ function OrderHistoryPage() {
     fetchOrders();
   }, [user]);
 
+  function getPaymentMethodText(order) {
+    if (order.paymentMethod?.brand && order.paymentMethod?.last4) {
+      return `${order.paymentMethod.brand} ending in ${order.paymentMethod.last4}`;
+    }
+
+    if (order.paymentCardBrand && order.paymentCardLast4) {
+      return `${order.paymentCardBrand} ending in ${order.paymentCardLast4}`;
+    }
+
+    if (order.cardBrand && order.cardLast4) {
+      return `${order.cardBrand} ending in ${order.cardLast4}`;
+    }
+
+    if (order.paymentInfo?.brand && order.paymentInfo?.last4) {
+      return `${order.paymentInfo.brand} ending in ${order.paymentInfo.last4}`;
+    }
+
+    if (order.paymentCardLast4) {
+      return `Card ending in ${order.paymentCardLast4}`;
+    }
+
+    if (order.cardLast4) {
+      return `Card ending in ${order.cardLast4}`;
+    }
+
+    if (order.paymentMethodLast4) {
+      return `Card ending in ${order.paymentMethodLast4}`;
+    }
+
+    return "Payment card not saved on this order";
+  }
+
   if (loading) {
     return (
       <>
@@ -75,9 +107,18 @@ function OrderHistoryPage() {
 
       <div className="min-h-screen bg-[#FFF7FB]">
         <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-          <h1 className="mb-8 text-4xl font-extrabold tracking-tight text-[#24324A]">
-            Order History
-          </h1>
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <h1 className="text-4xl font-extrabold tracking-tight text-[#24324A]">
+              Order History
+            </h1>
+
+            <Link
+              to="/user-account"
+              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
+            >
+              ← Back
+            </Link>
+          </div>
 
           {!user ? (
             <div className="rounded-[28px] border border-white/70 bg-white/90 py-16 text-center shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
@@ -114,6 +155,7 @@ function OrderHistoryPage() {
               {orders.map((order) => {
                 const orderStatus = order.status || "placed";
                 const isCanceled = orderStatus === "canceled";
+                const paymentMethodText = getPaymentMethodText(order);
 
                 return (
                   <div
@@ -126,11 +168,14 @@ function OrderHistoryPage() {
                           ORDER PLACED
                         </p>
                         <p className="text-sm font-medium text-[#24324A]">
-                          {new Date(order.createdAt).toLocaleDateString("en-US", {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
+                          {new Date(order.createdAt).toLocaleDateString(
+                            "en-US",
+                            {
+                              year: "numeric",
+                              month: "long",
+                              day: "numeric",
+                            }
+                          )}
                         </p>
                       </div>
 
@@ -152,7 +197,8 @@ function OrderHistoryPage() {
                             isCanceled ? "text-[#D85E83]" : "text-[#24324A]"
                           }`}
                         >
-                          {orderStatus.charAt(0).toUpperCase() + orderStatus.slice(1)}
+                          {orderStatus.charAt(0).toUpperCase() +
+                            orderStatus.slice(1)}
                         </p>
                       </div>
 
@@ -173,7 +219,8 @@ function OrderHistoryPage() {
                             This order was canceled
                           </h3>
                           <p className="mt-1 text-sm text-[#6F829A]">
-                            This order has been canceled by the store or admin team.
+                            This order has been canceled by the store or admin
+                            team.
                           </p>
                         </div>
                       )}
@@ -206,6 +253,15 @@ function OrderHistoryPage() {
                         ))}
                       </div>
 
+                      <div className="mt-6 rounded-2xl bg-[#F8FCFF] p-4">
+                        <h3 className="mb-2 font-bold text-[#24324A]">
+                          Payment Method
+                        </h3>
+                        <p className="text-sm text-[#6F829A]">
+                          {paymentMethodText}
+                        </p>
+                      </div>
+
                       {order.issuedGiftCards?.length > 0 && (
                         <div className="mt-6 rounded-2xl bg-[#FFF9FC] p-4">
                           <h3 className="mb-3 font-bold text-[#24324A]">
@@ -231,12 +287,15 @@ function OrderHistoryPage() {
                                   Amount: ${Number(card.amount || 0).toFixed(2)}
                                 </p>
                                 <p className="mt-1 text-sm text-[#6F829A]">
-                                  Remaining: ${Number(card.remainingAmount || 0).toFixed(2)}
+                                  Remaining: $
+                                  {Number(card.remainingAmount || 0).toFixed(2)}
                                 </p>
                                 <p className="mt-1 text-sm text-[#6F829A]">
                                   Expires:{" "}
                                   {card.expiresAt
-                                    ? new Date(card.expiresAt).toLocaleDateString()
+                                    ? new Date(
+                                        card.expiresAt
+                                      ).toLocaleDateString()
                                     : "No expiration"}
                                 </p>
                               </div>
@@ -257,11 +316,16 @@ function OrderHistoryPage() {
                             </span>
                           </p>
                           <p className="mt-1 text-sm text-[#6F829A]">
-                            Applied: ${Number(order.giftCardAppliedAmount || 0).toFixed(2)}
+                            Applied: $
+                            {Number(order.giftCardAppliedAmount || 0).toFixed(
+                              2
+                            )}
                           </p>
                           <p className="mt-1 text-sm text-[#6F829A]">
                             Charged to payment card: $
-                            {Number(order.paymentCardChargedAmount || 0).toFixed(2)}
+                            {Number(order.paymentCardChargedAmount || 0).toFixed(
+                              2
+                            )}
                           </p>
                         </div>
                       )}

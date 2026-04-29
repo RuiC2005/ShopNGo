@@ -9,7 +9,6 @@ function LandingPage() {
   const [selectedColor, setSelectedColor] = useState("All");
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(1000);
-  const [inStockOnly, setInStockOnly] = useState(false);
   const [sortOption, setSortOption] = useState("relevance");
   const [showFilters, setShowFilters] = useState(false);
   const [minRating, setMinRating] = useState(0);
@@ -32,8 +31,6 @@ function LandingPage() {
         setMinPrice={setMinPrice}
         maxPrice={maxPrice}
         setMaxPrice={setMaxPrice}
-        inStockOnly={inStockOnly}
-        setInStockOnly={setInStockOnly}
         sortOption={sortOption}
         setSortOption={setSortOption}
         showFilters={showFilters}

@@ -83,7 +83,7 @@ function ProfilePage() {
               to="/user-account"
               className="rounded-full border px-5 py-3 bg-white text-[#24324A] font-bold hover:bg-[#F8FBFF]"
             >
-              Back
+              ← Back
             </Link>
           </div>
 

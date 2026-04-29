@@ -3,6 +3,7 @@ import { useState } from "react";
 import { db } from "../firebase";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { Link } from "react-router-dom";
 
 function UserToSellerForm() {
   const { user } = useAuthUser();
@@ -52,12 +53,22 @@ function UserToSellerForm() {
     <>
       <Navbar />
 
-      <div className="flex min-h-screen justify-center bg-[#FFF7FB] px-5 py-10">
-        <div className="w-[560px] max-w-full rounded-[30px] border border-white/70 bg-white/90 p-6 shadow-[0_20px_50px_rgba(36,50,74,0.08)] sm:p-8">
-          <h1 className="m-0 text-4xl font-extrabold tracking-tight text-[#24324A]">
+      <div className="min-h-screen bg-[#FFF7FB] px-5 py-10">
+        <div className="mx-auto mb-8 flex max-w-[560px] items-center justify-between gap-4">
+          <h1 className="text-4xl font-extrabold tracking-tight text-[#24324A]">
             Upgrade to Seller
           </h1>
-          <p className="mb-6 mt-2 text-[#6F829A]">
+
+          <Link
+            to="/user-account"
+            className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
+          >
+            ← Back
+          </Link>
+        </div>
+
+        <div className="mx-auto w-[560px] max-w-full rounded-[30px] border border-white/70 bg-white/90 p-6 shadow-[0_20px_50px_rgba(36,50,74,0.08)] sm:p-8">
+          <p className="mb-6 text-[#6F829A]">
             Submit a request to become a seller. Our team will review it.
           </p>
 
@@ -106,6 +117,7 @@ function UserToSellerForm() {
                 {status.error}
               </p>
             )}
+
             {status.ok && (
               <p className="mt-1.5 font-semibold text-green-600">
                 {status.ok}

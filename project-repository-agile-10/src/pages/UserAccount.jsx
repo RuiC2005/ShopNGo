@@ -20,6 +20,12 @@ function UserAccount() {
 
   const displayName = user.displayName || user.email;
 
+  const sidebarButtonClass =
+    "rounded-full bg-[#DFF4FF] px-5 py-4 text-lg font-bold text-[#24324A] hover:bg-[#D3EEFF]";
+
+  const mainButtonClass =
+    "mt-6 inline-block rounded-full border-2 border-[#8BB7FF] bg-white px-6 py-4 text-xl font-bold text-[#24324A] hover:bg-[#F8FBFF]";
+
   return (
     <>
       <Navbar />
@@ -33,34 +39,23 @@ function UserAccount() {
             </h2>
 
             <nav className="flex flex-col gap-4">
-              <Link
-                to="/profile"
-                className="rounded-full bg-[#F3F5F9] px-5 py-4 text-lg font-bold text-[#24324A] hover:bg-[#EAF4FF]"
-              >
+              <Link to="/profile" className={sidebarButtonClass}>
                 Profile
               </Link>
-              <Link
-                to="/orders"
-                className="rounded-full bg-[#F3F5F9] px-5 py-4 text-lg font-bold text-[#24324A] hover:bg-[#EAF4FF]"
-              >
+
+              <Link to="/orders" className={sidebarButtonClass}>
                 Orders
               </Link>
-              <Link
-                to="/addresses"
-                className="rounded-full bg-[#DFF4FF] px-5 py-4 text-lg font-bold text-[#24324A] hover:bg-[#D3EEFF]"
-              >
+
+              <Link to="/addresses" className={sidebarButtonClass}>
                 Addresses
               </Link>
-              <Link
-                to="/payment"
-                className="rounded-full bg-[#DFF4FF] px-5 py-4 text-lg font-bold text-[#24324A] hover:bg-[#D3EEFF]"
-              >
+
+              <Link to="/payment" className={sidebarButtonClass}>
                 Payment
               </Link>
-              <Link
-                to="/settings"
-                className="rounded-full bg-[#F3F5F9] px-5 py-4 text-lg font-bold text-[#24324A] hover:bg-[#EAF4FF]"
-              >
+
+              <Link to="/settings" className={sidebarButtonClass}>
                 Settings
               </Link>
             </nav>
@@ -97,55 +92,51 @@ function UserAccount() {
 
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-7 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
-                <h3 className="text-2xl font-extrabold text-[#24324A]">Orders</h3>
+                <h3 className="text-2xl font-extrabold text-[#24324A]">
+                  Orders
+                </h3>
                 <p className="mt-4 text-lg text-[#6F829A]">
                   View past orders and delivery updates.
                 </p>
-                <Link
-                  to="/orders"
-                  className="mt-6 inline-block rounded-full bg-[#7CC8F8] px-6 py-4 text-xl font-bold text-white hover:bg-[#67bced]"
-                >
+                <Link to="/orders" className={mainButtonClass}>
                   View Orders
                 </Link>
               </div>
 
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-7 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
-                <h3 className="text-2xl font-extrabold text-[#24324A]">Saved Items</h3>
+                <h3 className="text-2xl font-extrabold text-[#24324A]">
+                  Saved Items
+                </h3>
                 <p className="mt-4 text-lg text-[#6F829A]">
                   See your saved items and wishlist.
                 </p>
-                <Link
-                  to="/saved"
-                  className="mt-6 inline-block rounded-full bg-[#7CC8F8] px-6 py-4 text-xl font-bold text-white hover:bg-[#67bced]"
-                >
+                <Link to="/saved" className={mainButtonClass}>
                   View Saved
                 </Link>
               </div>
 
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-7 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
-                <h3 className="text-2xl font-extrabold text-[#24324A]">Settings</h3>
+                <h3 className="text-2xl font-extrabold text-[#24324A]">
+                  Settings
+                </h3>
                 <p className="mt-4 text-lg text-[#6F829A]">
                   Update name, password, and account details.
                 </p>
-                <Link
-                  to="/settings"
-                  className="mt-6 inline-block rounded-full border-2 border-[#8BB7FF] bg-white px-6 py-4 text-xl font-bold text-[#24324A] hover:bg-[#F8FBFF]"
-                >
+                <Link to="/settings" className={mainButtonClass}>
                   Open Settings
                 </Link>
               </div>
 
               <div className="rounded-[28px] border border-white/70 bg-white/90 p-7 shadow-[0_16px_38px_rgba(36,50,74,0.07)]">
-                <h3 className="text-2xl font-extrabold text-[#24324A]">Support</h3>
+                <h3 className="text-2xl font-extrabold text-[#24324A]">
+                  Support
+                </h3>
                 <p className="mt-4 text-lg text-[#6F829A]">
                   Need help? Contact support.
                 </p>
-                <a
-                  href="mailto:support@shopngo.com"
-                  className="mt-6 inline-block rounded-full border border-[#E7ECF3] bg-white px-6 py-4 text-xl font-bold text-[#24324A] hover:bg-[#F8FBFF]"
-                >
+                <Link to="/support" className={mainButtonClass}>
                   Get Help
-                </a>
+                </Link>
               </div>
             </div>
           </main>

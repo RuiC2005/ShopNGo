@@ -10,11 +10,33 @@ import {
   query,
   orderBy,
   deleteDoc,
+  getDocs,
 } from "firebase/firestore";
 import { Link } from "react-router-dom";
 
 function AdminReviewsPage() {
   const [reviews, setReviews] = useState([]);
+  const [productsMap, setProductsMap] = useState({});
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const snapshot = await getDocs(collection(db, "products"));
+
+        const map = {};
+        snapshot.docs.forEach((docSnap) => {
+          const product = docSnap.data();
+          map[docSnap.id] = product.title || "Unknown Product";
+        });
+
+        setProductsMap(map);
+      } catch (error) {
+        console.error("Error loading products:", error);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   useEffect(() => {
     const q = query(collection(db, "reviews"), orderBy("createdAt", "desc"));
@@ -87,9 +109,9 @@ function AdminReviewsPage() {
 
             <Link
               to="/admin"
-              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
+              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#FDECF3]"
             >
-              Back to Admin Dashboard
+              ← Back
             </Link>
           </div>
 
@@ -110,7 +132,10 @@ function AdminReviewsPage() {
                         </h2>
 
                         <p className="mt-1 text-sm text-[#6F829A]">
-                          Product ID: {review.productId}
+                          Product:{" "}
+                          {review.productTitle ||
+                            productsMap[review.productId] ||
+                            "Unknown Product"}
                         </p>
 
                         <p className="mt-1 text-sm text-[#6F829A]">

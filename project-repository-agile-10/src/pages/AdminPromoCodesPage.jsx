@@ -309,7 +309,7 @@ function AdminPromoCodesPage() {
               to="/admin"
               className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
             >
-              Back to Admin Dashboard
+              ← Back
             </Link>
           </div>
 

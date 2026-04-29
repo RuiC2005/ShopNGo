@@ -93,9 +93,9 @@ function AdminOrdersPage() {
 
             <Link
               to="/admin"
-              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
+              className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#FDECF3]"
             >
-              Back to Admin Dashboard
+              ← Back
             </Link>
           </div>
 
@@ -116,7 +116,10 @@ function AdminOrdersPage() {
                         </h2>
 
                         <p className="mt-1 text-sm text-[#6F829A]">
-                          User: {order.accountEmail || order.customerInfo?.email || "No email"}
+                          User:{" "}
+                          {order.accountEmail ||
+                            order.customerInfo?.email ||
+                            "No email"}
                         </p>
 
                         <p className="mt-1 text-sm text-[#6F829A]">
@@ -144,7 +147,9 @@ function AdminOrdersPage() {
                         )}
 
                         <div className="mt-3">
-                          <p className="text-sm font-bold text-[#24324A]">Items:</p>
+                          <p className="text-sm font-bold text-[#24324A]">
+                            Items:
+                          </p>
                           <ul className="mt-2 space-y-1 text-sm text-[#6F829A]">
                             {order.items?.map((item, index) => (
                               <li key={index}>

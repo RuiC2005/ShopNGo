@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { db } from "../firebase";
 import {
@@ -15,6 +16,7 @@ import { useAuthUser } from "../hooks/useAuthUser";
 export default function ManageProductsPage() {
   const { user } = useAuthUser();
   const [products, setProducts] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const q = query(
@@ -39,32 +41,32 @@ export default function ManageProductsPage() {
       alert("You must be signed in as admin.");
       return;
     }
-  
+
     try {
       await updateDoc(doc(db, "products", productId), {
         status: "approved",
         approvedAt: serverTimestamp(),
         approvedBy: user.uid,
       });
-  
+
       alert("Product approved.");
     } catch (error) {
       console.error("Approve failed:", error);
       alert(error.message);
     }
   }
-  
+
   async function rejectProduct(productId) {
     if (!user?.uid) {
       alert("You must be signed in as admin.");
       return;
     }
-  
+
     try {
       await updateDoc(doc(db, "products", productId), {
         status: "rejected",
       });
-  
+
       alert("Product rejected.");
     } catch (error) {
       console.error("Reject failed:", error);
@@ -77,7 +79,18 @@ export default function ManageProductsPage() {
       <Navbar />
 
       <div className="min-h-screen bg-[#FFF7FB] p-8">
-        <h1 className="text-3xl font-bold mb-6">Manage Products</h1>
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Manage Products</h1>
+          </div>
+
+          <button
+            onClick={() => navigate(-1)}
+            className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#FDECF3]"
+          >
+            ← Back
+          </button>
+        </div>
 
         {products.length === 0 ? (
           <p>No pending products.</p>

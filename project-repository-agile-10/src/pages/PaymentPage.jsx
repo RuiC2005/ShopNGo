@@ -12,7 +12,7 @@ import {
   serverTimestamp,
   updateDoc,
 } from "firebase/firestore";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 function PaymentPage() {
   const user = auth.currentUser;
@@ -121,12 +121,21 @@ function PaymentPage() {
       <Navbar />
 
       <div className="min-h-screen bg-[#FFF7FB] px-4 py-10">
-        <div className="mx-auto max-w-[900px] rounded-[30px] border border-white/70 bg-white/90 p-8 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
-          <h1 className="text-3xl font-extrabold text-[#24324A]">
+        <div className="mx-auto mb-8 flex max-w-[900px] items-center justify-between gap-4">
+          <h1 className="text-4xl font-extrabold tracking-tight text-[#24324A]">
             Payment Methods
           </h1>
 
-          <div className="mt-6 space-y-3">
+          <Link
+            to="/user-account"
+            className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] transition-all hover:bg-[#FDECF3]"
+          >
+            ← Back
+          </Link>
+        </div>
+
+        <div className="mx-auto max-w-[900px] rounded-[30px] border border-white/70 bg-white/90 p-8 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
+          <div className="space-y-3">
             <input
               type="text"
               placeholder="Cardholder Name"
@@ -175,7 +184,8 @@ function PaymentPage() {
                       {card.cardholderName}
                     </p>
                     <p className="text-sm text-[#6F829A]">
-                      {card.brand} •••• •••• •••• {card.last4} {card.expiry ? `• ${card.expiry}` : ""}
+                      {card.brand} •••• •••• •••• {card.last4}{" "}
+                      {card.expiry ? `• ${card.expiry}` : ""}
                     </p>
                   </div>
 

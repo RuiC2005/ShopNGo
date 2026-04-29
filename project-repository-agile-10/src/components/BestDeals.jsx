@@ -8,7 +8,6 @@ import {
   FaUndo,
   FaHeadset,
   FaStar,
-  FaTag,
 } from "react-icons/fa";
 import { useCart } from "../contexts/CartContext";
 import ProductBrowserControls from "./ProductBrowserControls";
@@ -24,8 +23,6 @@ function BestDeals({
   setMinPrice,
   maxPrice,
   setMaxPrice,
-  inStockOnly,
-  setInStockOnly,
   sortOption,
   setSortOption,
   showFilters,
@@ -37,7 +34,8 @@ function BestDeals({
   const [loading, setLoading] = useState(true);
   const [reviewStats, setReviewStats] = useState({});
   const { addToCart } = useCart();
-  const { compareItems, addToCompare, isInCompare, maxCompareItems } = useCompare();
+  const { compareItems, addToCompare, isInCompare, maxCompareItems } =
+    useCompare();
   const navigate = useNavigate();
   const compareLockedCategory = compareItems[0]?.category || null;
   const compareSlotsLeft = Math.max(0, maxCompareItems - compareItems.length);
@@ -54,6 +52,27 @@ function BestDeals({
     }
   };
 
+  function getStockCount(product) {
+    if (Array.isArray(product.variations) && product.variations.length > 0) {
+      return product.variations.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    if (
+      Array.isArray(product.variations?.colors) &&
+      product.variations.colors.length > 0
+    ) {
+      return product.variations.colors.reduce(
+        (sum, variation) => sum + Number(variation.stock || 0),
+        0
+      );
+    }
+
+    return typeof product.stock === "number" ? product.stock : 0;
+  }
+
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -64,7 +83,28 @@ function BestDeals({
           ...docSnap.data(),
         }));
 
-        setProducts(fetched);
+        const availableProducts = fetched.filter((product) => {
+          const status = String(product.status || "approved").toLowerCase();
+
+          if (
+            status === "pending" ||
+            status === "rejected" ||
+            status === "denied" ||
+            status === "inactive" ||
+            status === "unavailable" ||
+            status === "out-of-stock"
+          ) {
+            return false;
+          }
+
+          if (product.available === false || product.isAvailable === false) {
+            return false;
+          }
+
+          return getStockCount(product) > 0;
+        });
+
+        setProducts(availableProducts);
       } catch (err) {
         console.error("Failed to load products:", err);
       } finally {
@@ -125,27 +165,6 @@ function BestDeals({
     return [];
   };
 
-  const getStockCount = (product) => {
-    if (Array.isArray(product.variations) && product.variations.length > 0) {
-      return product.variations.reduce(
-        (sum, variation) => sum + Number(variation.stock || 0),
-        0
-      );
-    }
-
-    if (
-      Array.isArray(product.variations?.colors) &&
-      product.variations.colors.length > 0
-    ) {
-      return product.variations.colors.reduce(
-        (sum, variation) => sum + Number(variation.stock || 0),
-        0
-      );
-    }
-
-    return typeof product.stock === "number" ? product.stock : 0;
-  };
-
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
 
@@ -175,10 +194,6 @@ function BestDeals({
       });
     }
 
-    if (inStockOnly) {
-      filtered = filtered.filter((product) => getStockCount(product) > 0);
-    }
-
     if (sortOption === "priceAsc") {
       filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
     } else if (sortOption === "priceDesc") {
@@ -198,7 +213,6 @@ function BestDeals({
     minPrice,
     maxPrice,
     minRating,
-    inStockOnly,
     sortOption,
     reviewStats,
   ]);
@@ -226,12 +240,12 @@ function BestDeals({
                 Shop Now
               </button>
 
-            <button
-              onClick={() => navigate("/deals")}
-              className="rounded-full border border-white/70 bg-white px-7 py-3.5 font-bold text-[#24324A] shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all hover:-translate-y-0.5"
-            >
-              View Deals
-            </button>
+              <button
+                onClick={() => navigate("/deals")}
+                className="rounded-full border border-white/70 bg-white px-7 py-3.5 font-bold text-[#24324A] shadow-[0_12px_28px_rgba(36,50,74,0.08)] transition-all hover:-translate-y-0.5"
+              >
+                View Deals
+              </button>
 
               <button
                 onClick={() => navigate("/compare")}
@@ -243,7 +257,11 @@ function BestDeals({
               <p className="text-sm font-semibold text-[#5F728B]">
                 {compareItems.length === 0
                   ? "Compare up to 2 products from the same category."
-                  : `Compare locked to ${compareLockedCategory || "this"} category • ${compareSlotsLeft} slot${compareSlotsLeft === 1 ? "" : "s"} left`}
+                  : `Compare locked to ${
+                      compareLockedCategory || "this"
+                    } category • ${compareSlotsLeft} slot${
+                      compareSlotsLeft === 1 ? "" : "s"
+                    } left`}
               </p>
             </div>
           </div>
@@ -256,7 +274,9 @@ function BestDeals({
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DFF4FF] text-[#54AEE8]">
               <FaTruck className="h-6 w-6" />
             </div>
-            <h4 className="m-0 text-lg font-bold text-[#24324A]">Free Shipping</h4>
+            <h4 className="m-0 text-lg font-bold text-[#24324A]">
+              Free Shipping
+            </h4>
             <p className="mt-2 text-sm text-[#7E91A8]">On orders over $50</p>
           </div>
 
@@ -264,7 +284,9 @@ function BestDeals({
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDECF3] text-[#E16A8C]">
               <FaShieldAlt className="h-6 w-6" />
             </div>
-            <h4 className="m-0 text-lg font-bold text-[#24324A]">Secure Payment</h4>
+            <h4 className="m-0 text-lg font-bold text-[#24324A]">
+              Secure Payment
+            </h4>
             <p className="mt-2 text-sm text-[#7E91A8]">100% protected</p>
           </div>
 
@@ -272,15 +294,21 @@ function BestDeals({
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF6E8] text-[#E2A24A]">
               <FaUndo className="h-6 w-6" />
             </div>
-            <h4 className="m-0 text-lg font-bold text-[#24324A]">Easy Returns</h4>
-            <p className="mt-2 text-sm text-[#7E91A8]">30-day return policy</p>
+            <h4 className="m-0 text-lg font-bold text-[#24324A]">
+              Easy Returns
+            </h4>
+            <p className="mt-2 text-sm text-[#7E91A8]">
+              30-day return policy
+            </p>
           </div>
 
           <div className="rounded-[28px] border border-white/70 bg-white p-6 shadow-[0_14px_35px_rgba(36,50,74,0.06)]">
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEF7FF] text-[#7CC8F8]">
               <FaHeadset className="h-6 w-6" />
             </div>
-            <h4 className="m-0 text-lg font-bold text-[#24324A]">24/7 Support</h4>
+            <h4 className="m-0 text-lg font-bold text-[#24324A]">
+              24/7 Support
+            </h4>
             <p className="mt-2 text-sm text-[#7E91A8]">Dedicated support</p>
           </div>
         </div>
@@ -302,8 +330,6 @@ function BestDeals({
           setSelectedCategory={setSelectedCategory}
           minRating={minRating}
           setMinRating={setMinRating}
-          inStockOnly={inStockOnly}
-          setInStockOnly={setInStockOnly}
         />
 
         <h2 className="mb-8 text-2xl font-bold text-[#24324A]">
@@ -320,14 +346,24 @@ function BestDeals({
               const stats = reviewStats[product.id];
               const average = stats?.average || 0;
               const alreadyInCompare = isInCompare(product.id);
-              const normalizedProductCategory = String(product.category || "").trim().toLowerCase();
-              const normalizedLockedCategory = String(compareLockedCategory || "").trim().toLowerCase();
+              const normalizedProductCategory = String(
+                product.category || ""
+              )
+                .trim()
+                .toLowerCase();
+              const normalizedLockedCategory = String(
+                compareLockedCategory || ""
+              )
+                .trim()
+                .toLowerCase();
               const wrongCategory =
                 compareItems.length > 0 &&
                 normalizedLockedCategory &&
                 normalizedProductCategory !== normalizedLockedCategory;
-              const compareFull = compareItems.length >= maxCompareItems && !alreadyInCompare;
-              const compareDisabled = alreadyInCompare || wrongCategory || compareFull;
+              const compareFull =
+                compareItems.length >= maxCompareItems && !alreadyInCompare;
+              const compareDisabled =
+                alreadyInCompare || wrongCategory || compareFull;
 
               return (
                 <div

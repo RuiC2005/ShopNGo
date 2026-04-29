@@ -270,7 +270,7 @@ function ProductDetailPage() {
       setQuestionText("");
     } catch (error) {
       console.error("Could not submit question:", error);
-      alert("Could not submit question.");
+      setQuestionText("");
     }
   }
 
@@ -670,69 +670,69 @@ function ProductDetailPage() {
       </div>
 
       {showZoomModal && productImages[selectedImage] && (
-  <div className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/70 p-6">
-    <div className="relative w-full max-w-6xl rounded-[32px] bg-white p-8 shadow-2xl">
-      <button
-        type="button"
-        onClick={handleCloseZoom}
-        className="absolute right-5 top-5 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#24324A] shadow-md hover:bg-[#FDECF3]"
-      >
-        <FaTimes />
-      </button>
+        <div className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/70 p-6">
+          <div className="relative w-full max-w-6xl rounded-[32px] bg-white p-8 shadow-2xl">
+            <button
+              type="button"
+              onClick={handleCloseZoom}
+              className="absolute right-5 top-5 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#24324A] shadow-md hover:bg-[#FDECF3]"
+            >
+              <FaTimes />
+            </button>
 
-      <div className="rounded-[28px] bg-[#FFF9FC] p-6">
-        <div
-          className="relative flex h-[75vh] w-full items-center justify-center overflow-hidden rounded-[24px] bg-[#F8FAFC]"
-          onMouseEnter={() => setIsZooming(true)}
-          onMouseLeave={() => setIsZooming(false)}
-          onMouseMove={handleZoomMove}
-        >
-          <img
-            src={productImages[selectedImage]}
-            alt={product.title || "Product"}
-            className="max-h-full max-w-full object-contain select-none"
-            style={{
-              transform: isZooming ? "scale(1.8)" : "scale(1)",
-              transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
-              transition: isZooming
-                ? "transform 0.08s ease"
-                : "transform 0.2s ease",
-              cursor: "zoom-in",
-            }}
-            draggable={false}
-          />
-
-          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm font-semibold text-white">
-            Hover to zoom
-          </div>
-        </div>
-
-        {productImages.length > 1 && (
-          <div className="mt-4 flex justify-center gap-3">
-            {productImages.map((image, index) => (
-              <button
-                key={`${image}-modal-${index}`}
-                type="button"
-                onClick={() => setSelectedImage(index)}
-                className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border p-2 ${
-                  selectedImage === index
-                    ? "border-[#7CC8F8] bg-white"
-                    : "border-[#E7ECF3] bg-white"
-                }`}
+            <div className="rounded-[28px] bg-[#FFF9FC] p-6">
+              <div
+                className="relative flex h-[75vh] w-full items-center justify-center overflow-hidden rounded-[24px] bg-[#F8FAFC]"
+                onMouseEnter={() => setIsZooming(true)}
+                onMouseLeave={() => setIsZooming(false)}
+                onMouseMove={handleZoomMove}
               >
                 <img
-                  src={image}
-                  alt={`${product.title || "Product"} preview ${index + 1}`}
-                  className="h-full w-full object-contain"
+                  src={productImages[selectedImage]}
+                  alt={product.title || "Product"}
+                  className="max-h-full max-w-full object-contain select-none"
+                  style={{
+                    transform: isZooming ? "scale(1.8)" : "scale(1)",
+                    transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                    transition: isZooming
+                      ? "transform 0.08s ease"
+                      : "transform 0.2s ease",
+                    cursor: "zoom-in",
+                  }}
+                  draggable={false}
                 />
-              </button>
-            ))}
+
+                <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm font-semibold text-white">
+                  Hover to zoom
+                </div>
+              </div>
+
+              {productImages.length > 1 && (
+                <div className="mt-4 flex justify-center gap-3">
+                  {productImages.map((image, index) => (
+                    <button
+                      key={`${image}-modal-${index}`}
+                      type="button"
+                      onClick={() => setSelectedImage(index)}
+                      className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border p-2 ${
+                        selectedImage === index
+                          ? "border-[#7CC8F8] bg-white"
+                          : "border-[#E7ECF3] bg-white"
+                      }`}
+                    >
+                      <img
+                        src={image}
+                        alt={`${product.title || "Product"} preview ${index + 1}`}
+                        className="h-full w-full object-contain"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-      </div>
-    </div>
-  </div>
-)}
+        </div>
+      )}
     </>
   );
 }

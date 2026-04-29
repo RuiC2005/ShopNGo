@@ -211,37 +211,42 @@ function AdminPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-nowrap gap-3 whitespace-nowrap">
               <Link
                 to="/admin/users"
                 className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
               >
                 Users
               </Link>
+
               <Link
                 to="/admin/orders"
                 className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
               >
                 Orders
               </Link>
+
               <Link
                 to="/admin/reviews"
                 className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
               >
                 Reviews
               </Link>
+
               <Link
                 to="/admin/manage-products"
                 className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
               >
                 Products
               </Link>
+
               <Link
                 to="/admin/gift-cards"
-                className="rounded-full bg-[#7CC8F8] px-5 py-3 font-bold text-white hover:bg-[#67bced]"
+                className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
               >
                 Gift Cards
               </Link>
+
               <Link
                 to="/admin/promo-codes"
                 className="rounded-full border border-[#E7ECF3] bg-white px-5 py-3 font-bold text-[#24324A] hover:bg-[#F8FBFF]"
@@ -352,6 +357,7 @@ function AdminPage() {
                           >
                             Approve
                           </button>
+
                           <button
                             onClick={() => handleDenyPromo(promo.id)}
                             className="rounded-full border border-[#F4CCD8] bg-[#FFF6F9] px-6 py-3 font-bold text-[#D85E83] hover:bg-[#FDECF3]"
@@ -364,13 +370,6 @@ function AdminPage() {
                   ))}
                 </div>
               )}
-
-              <Link
-                to="/admin/promo-codes"
-                className="mt-6 inline-block font-semibold text-[#E16A8C] hover:underline"
-              >
-                Go to full promo code page
-              </Link>
             </div>
           </div>
 
