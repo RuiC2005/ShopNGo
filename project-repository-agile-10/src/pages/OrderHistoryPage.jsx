@@ -85,6 +85,10 @@ function OrderHistoryPage() {
       return `Card ending in ${order.paymentMethodLast4}`;
     }
 
+    if (order.paymentInfo?.type === "none") {
+      return "No card charged";
+    }
+
     return "Payment card not saved on this order";
   }
 
@@ -184,7 +188,7 @@ function OrderHistoryPage() {
                           TOTAL
                         </p>
                         <p className="text-sm font-medium text-[#24324A]">
-                          ${Number(order.totalAmount).toFixed(2)}
+                          ${Number(order.totalAmount || 0).toFixed(2)}
                         </p>
                       </div>
 
@@ -246,7 +250,7 @@ function OrderHistoryPage() {
                                 Qty: {item.quantity}
                               </p>
                               <p className="mt-1 text-sm font-semibold text-[#24324A]">
-                                ${Number(item.price).toFixed(2)}
+                                ${Number(item.price || 0).toFixed(2)}
                               </p>
                             </div>
                           </div>
@@ -261,6 +265,35 @@ function OrderHistoryPage() {
                           {paymentMethodText}
                         </p>
                       </div>
+
+                      {order.promoCode && (
+                        <div className="mt-6 rounded-2xl border border-green-100 bg-green-50 p-4">
+                          <h3 className="mb-2 font-bold text-[#24324A]">
+                            Promo Code Used
+                          </h3>
+
+                          <p className="text-sm text-[#6F829A]">
+                            Code:{" "}
+                            <span className="font-bold text-[#24324A]">
+                              {order.promoCode}
+                            </span>
+                          </p>
+
+                          <p className="mt-1 text-sm text-green-700">
+                            Discount applied: -$
+                            {Number(order.discountAmount || 0).toFixed(2)}
+                          </p>
+
+                          {order.discountEligibleSubtotal !== undefined && (
+                            <p className="mt-1 text-sm text-[#6F829A]">
+                              Eligible subtotal: $
+                              {Number(
+                                order.discountEligibleSubtotal || 0
+                              ).toFixed(2)}
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       {order.issuedGiftCards?.length > 0 && (
                         <div className="mt-6 rounded-2xl bg-[#FFF9FC] p-4">

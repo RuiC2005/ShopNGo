@@ -155,7 +155,6 @@ function CartPage() {
                     <span>${subtotal.toFixed(2)}</span>
                   </div>
 
-                  {}
                   <button
                     onClick={handleCheckoutClick}
                     className="mt-6 w-full rounded-full bg-[#7CC8F8] px-6 py-4 font-bold text-white"

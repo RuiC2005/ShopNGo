@@ -32,7 +32,7 @@ function UserAccount() {
 
       <div className="min-h-screen bg-[#FFF7FB] px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-8 lg:grid-cols-[290px_1fr]">
-          {/* LEFT SIDEBAR */}
+          {/* left side bar */}
           <aside className="rounded-[28px] border border-white/70 bg-white/90 p-7 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
             <h2 className="mb-6 text-2xl font-extrabold text-[#24324A]">
               My Account
@@ -79,7 +79,6 @@ function UserAccount() {
             )}
           </aside>
 
-          {/* MAIN CONTENT */}
           <main>
             <div className="rounded-[28px] border border-white/70 bg-white/90 p-8 shadow-[0_18px_45px_rgba(36,50,74,0.08)]">
               <h1 className="text-5xl font-extrabold tracking-tight text-[#24324A]">

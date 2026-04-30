@@ -3,7 +3,7 @@ import SearchBar from "./SearchBar";
 import Account from "./Account";
 import Cart from "./Cart";
 import { Link } from "react-router-dom";
-import { FaHeart } from "react-icons/fa";
+import { FaHeart, FaUsers } from "react-icons/fa";
 
 function Navbar() {
   return (
@@ -19,11 +19,20 @@ function Navbar() {
 
             <div className="flex items-center gap-3 lg:hidden">
               <Link
+                to="/about-us"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white text-[#24324A] shadow-[0_10px_25px_rgba(36,50,74,0.06)] transition-all hover:-translate-y-0.5"
+                title="About Us"
+              >
+                <FaUsers className="h-4 w-4" />
+              </Link>
+
+              <Link
                 to="/saved"
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white text-[#24324A] shadow-[0_10px_25px_rgba(36,50,74,0.06)] transition-all hover:-translate-y-0.5"
               >
                 <FaHeart className="h-4 w-4" />
               </Link>
+
               <Cart />
             </div>
           </div>
@@ -34,6 +43,14 @@ function Navbar() {
 
           <div className="hidden items-center gap-3 overflow-visible lg:flex">
             <Account />
+
+            <Link
+              to="/about-us"
+              className="flex items-center gap-2 rounded-full bg-white px-4 py-3 font-bold text-gray-900 shadow-[0_10px_25px_rgba(36,50,74,0.06)] transition-all hover:-translate-y-0.5 hover:text-[#2A75FF]"
+            >
+              <FaUsers className="h-5 w-5" />
+              <span>About Us</span>
+            </Link>
 
             <Link
               to="/saved"
